@@ -160,7 +160,7 @@ const GlobalSearch = (() => {
 
     let html = '';
     Object.entries(groups).forEach(([type, list]) => {
-      html += `<div class="search-results-group-label">${type}</div>`;
+      html += `<div class="search-results-group-label">${esc(type)}</div>`;
       html += list.map(item => `
         <a class="search-result-item" href="${escAttr(safeHref(item.url))}">
           <div class="search-result-icon" style="color:${safeColor(item.color)}" aria-hidden="true">
