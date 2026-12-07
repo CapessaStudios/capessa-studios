@@ -697,16 +697,26 @@ try {
 /* ══════════════════════════════════════════════════════════
    AUTH
 ══════════════════════════════════════════════════════════ */
+// UID autorizado. A proteção real também é aplicada nas Firebase Database Rules.
+const ADMIN_UID = 'cictZRDklpVf6M3HDSlDXYr9Qds1';
+
 auth.onAuthStateChanged(user => {
-  if (user) {
-    document.getElementById('login-screen').style.display  = 'none';
-    document.getElementById('admin-app').style.display = 'block';
-    document.getElementById('user-email').textContent = user.email;
+  const loginScreen = document.getElementById('login-screen');
+  const adminApp = document.getElementById('admin-app');
+
+  if (user && user.uid === ADMIN_UID) {
+    loginScreen.style.display = 'none';
+    adminApp.style.display = 'block';
+    document.getElementById('user-email').textContent = user.email || 'Administrador';
     updateSidebarMode();
     loadTab(currentTab);
   } else {
-    document.getElementById('login-screen').style.display  = 'flex';
-    document.getElementById('admin-app').style.display = 'none';
+    adminApp.style.display = 'none';
+    loginScreen.style.display = 'flex';
+    if (user) {
+      document.getElementById('login-err').textContent = 'Esta conta não tem autorização para aceder ao painel.';
+      auth.signOut();
+    }
   }
 });
 
