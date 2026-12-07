@@ -1,0 +1,52 @@
+# Auditoria estática — Capessa Studios
+
+Data: 2026-12-07  
+Branch: `improvements/safe-audit-2026`
+
+## Estado seguro
+
+- A auditoria e as alterações deste relatório estão nesta branch.
+- `main` não foi alterada.
+- As regras do Firebase ainda não foram aplicadas no Console.
+- Não foi feito merge nem publicação.
+
+## Alterações já presentes nesta branch
+
+- Regras do Realtime Database restringem a escrita administrativa ao UID configurado; a criação de avaliações públicas continua sujeita a validações.
+- O painel `admin.html` só apresenta a área administrativa à conta com o UID autorizado.
+- `js/search.js` foi reforçado: URLs recebidos do Firebase são limitados a HTTP/HTTPS; cor e classes de ícones são validadas; valores inseridos em atributos HTML são escapados.
+
+## Achados que ainda exigem correção/revisão
+
+### Alto — atributos inline no painel administrativo
+
+Em `admin.html`, a lista administrativa constrói atributos `onclick` interpolando o ID de cada registo. O ID vem das chaves do Firebase. Deve ser escapado como argumento JavaScript/atributo HTML ou, preferencialmente, substituir os handlers inline por listeners com `addEventListener` e `dataset`. Rever também os restantes templates que interpolam dados remotos.
+
+### Médio — avaliações públicas e spam
+
+A criação de avaliações continua pública por desenho. As regras validam campos e tamanho, mas não fornecem rate limiting robusto. Para produção, considerar uma função/serviço confiável com limitação de frequência e proteção anti-spam.
+
+### Médio — contador de downloads
+
+O limite de uma contagem por projeto a cada 24 horas usa `localStorage`, que pode ser apagado ou manipulado. Não deve ser tratado como prevenção de fraude. A regra de incremento também não impede completamente automação de pedidos.
+
+### Médio — conteúdo e consistência
+
+- `data/apps.json` contém o item de exemplo “Em Breve”.
+- `data/lab.json` contém o item “Experimentos em breve”.
+- `data/news.json` contém notícias com datas de 2024; confirmar se continuam relevantes.
+- `index.html` tem valores de fallback para estatísticas; confirmar que não apresentam números desatualizados quando o Firebase falha.
+
+## Plano de testes antes de publicar
+
+1. Validar sintaxe JSON de `firebase-rules.json` e dos ficheiros em `data/`.
+2. Verificar sintaxe JavaScript de todos os scripts.
+3. Testar em browser: navegação desktop/mobile, pesquisa, filtros, páginas e links.
+4. Testar painel: login do UID autorizado, rejeição de outra conta, CRUD de cada coleção e respostas às avaliações.
+5. Testar regras num Firebase Emulator ou projeto de teste: leituras públicas, escrita negada a utilizadores não administradores, escrita permitida ao administrador e criação/validação de avaliações.
+6. Testar falhas de rede e fallback dos dados locais.
+7. Só depois rever o diff completo e pedir autorização explícita antes de merge/publicação.
+
+## Limites
+
+Esta é uma revisão estática parcial dos ficheiros consultados. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
