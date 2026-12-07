@@ -54,7 +54,7 @@ O limite de uma contagem por projeto a cada 24 horas usa `localStorage`, que pod
 
 ## Plano de testes antes de publicar
 
-1. **Concluído:** validar sintaxe JSON de `firebase-rules.json`, `firebase-import.json`, `manifest.webmanifest` e dos oito ficheiros em `data/` (`apps`, `games`, `lab`, `news`, `settings`, `tools`, `updates` e `games`).
+1. **Concluído:** validar sintaxe JSON de `firebase-rules.json`, `firebase-import.json`, `manifest.webmanifest` e dos sete ficheiros em `data/` (`apps`, `games`, `lab`, `news`, `settings`, `tools` e `updates`).
 2. **Concluído parcialmente:** compilar sintaxe do script inline de `admin.html` e de `js/search.js`.
 3. Testar em browser: navegação desktop/mobile, pesquisa, filtros, páginas e links.
 4. Testar painel: login do UID autorizado, rejeição de outra conta, CRUD de cada coleção, upload/preview e respostas às avaliações.
@@ -64,4 +64,4 @@ O limite de uma contagem por projeto a cada 24 horas usa `localStorage`, que pod
 
 ## Limites
 
-Não existe `package.json` nem workflow de GitHub Actions na branch para executar testes automatizados em CI; as verificações de sintaxe foram feitas diretamente no conteúdo recuperado do repositório. Esta é uma revisão estática, não um teste funcional. Foram validados por parsing JSON `firebase-rules.json`, `firebase-import.json`, `manifest.webmanifest` e todos os oito ficheiros JSON em `data/`; a sintaxe JavaScript do script inline de `admin.html` e de `js/search.js` também compilou sem erros. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A branch não está pronta para publicação até esses testes passarem. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
+Não existe `package.json` nem workflow de GitHub Actions na branch para executar testes automatizados em CI; as verificações de sintaxe foram feitas diretamente no conteúdo recuperado do repositório. Esta é uma revisão estática, não um teste funcional. Foram validados por parsing JSON `firebase-rules.json`, `firebase-import.json`, `manifest.webmanifest` e todos os sete ficheiros JSON em `data/`; a sintaxe JavaScript do script inline de `admin.html` e de `js/search.js` também compilou sem erros. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A branch não está pronta para publicação até esses testes passarem. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
