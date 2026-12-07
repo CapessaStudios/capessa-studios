@@ -876,36 +876,36 @@ function renderList(tab, data) {
   const rows = items.length ? items.map(([id, item]) => {
     const initials = ((item.name||item.title||id)).split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
     let subtitle = '';
-    if (tab==='games'||tab==='apps') subtitle = \`\${item.category||''}  ·  v\${item.version||''}\`;
-    if (tab==='tools') subtitle = \`\${item.category||''}\${item.version ? ' · v'+item.version : ''}\`;
-    if (tab==='lab') subtitle = \`\${item.category||''}\`;
-    if (tab==='news') subtitle = \`\${item.category||''} · \${item.date||''}\`;
-    if (tab==='updates') subtitle = \`\${item.gameId||''} · v\${item.version||''} · \${item.date||''}\`;
+    if (tab==='games'||tab==='apps') subtitle = `${item.category||''}  ·  v${item.version||''}`;
+    if (tab==='tools') subtitle = `${item.category||''}${item.version ? ' · v'+item.version : ''}`;
+    if (tab==='lab') subtitle = `${item.category||''}`;
+    if (tab==='news') subtitle = `${item.category||''} · ${item.date||''}`;
+    if (tab==='updates') subtitle = `${item.gameId||''} · v${item.version||''} · ${item.date||''}`;
     const badge = (tab==='games'||tab==='apps'||tab==='tools'||tab==='lab') ? badgeHTML(item.status) : '';
     const safeColor = /^#[0-9a-f]{3,8}$/i.test(String(item.color || '')) ? item.color : '';
-    const safeStyle = safeColor ? \`background:\${safeColor}22;color:\${safeColor}\` : '';
-    return \`
+    const safeStyle = safeColor ? `background:${safeColor}22;color:${safeColor}` : '';
+    return `
       <div class="item-row">
-        <div class="item-thumb" style="\${safeStyle}">\${esc(initials)}</div>
+        <div class="item-thumb" style="${safeStyle}">${esc(initials)}</div>
         <div class="item-info">
-          <b>\${esc(item.name||item.title||id)} \${badge}</b>
-          <span>\${esc(subtitle)}</span>
+          <b>${esc(item.name||item.title||id)} ${badge}</b>
+          <span>${esc(subtitle)}</span>
         </div>
         <div class="item-actions">
-          <button class="btn-edit" type="button" data-action="edit" data-tab="\${esc(tab)}" data-id="\${esc(id)}"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
-          <button class="btn-danger" type="button" data-action="delete" data-tab="\${esc(tab)}" data-id="\${esc(id)}" aria-label="Apagar \${esc(item.name||item.title||id)}"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn-edit" type="button" data-action="edit" data-tab="${esc(tab)}" data-id="${esc(id)}"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+          <button class="btn-danger" type="button" data-action="delete" data-tab="${esc(tab)}" data-id="${esc(id)}" aria-label="Apagar ${esc(item.name||item.title||id)}"><i class="fa-solid fa-trash"></i></button>
         </div>
-      </div>\`;
-  }).join('') : \`<div class="empty"><i class="fa-solid fa-\${meta.icon}"></i><span>Sem itens. Clica em "+ Novo" para adicionar.</span></div>\`;
+      </div>`;
+  }).join('') : `<div class="empty"><i class="fa-solid fa-${meta.icon}"></i><span>Sem itens. Clica em "+ Novo" para adicionar.</span></div>`;
 
-  main.innerHTML = \`
+  main.innerHTML = `
     <div class="toolbar">
-      <h2><i class="fa-solid fa-\${meta.icon}" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>\${meta.title}</h2>
+      <h2><i class="fa-solid fa-${meta.icon}" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>${meta.title}</h2>
       <div class="toolbar-actions">
-        <button class="btn-primary" type="button" data-action="new" data-tab="\${esc(tab)}"><i class="fa-solid fa-plus"></i> Novo</button>
+        <button class="btn-primary" type="button" data-action="new" data-tab="${esc(tab)}"><i class="fa-solid fa-plus"></i> Novo</button>
       </div>
     </div>
-    \${rows}\`;
+    ${rows}`;
 
   // IDs recebidos do Firebase são tratados como dados, nunca como código inline.
   main.querySelectorAll('[data-action]').forEach(button => {
