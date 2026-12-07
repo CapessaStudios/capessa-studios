@@ -1448,11 +1448,16 @@ async function openModal(tab, id) {
   });
 
   box.querySelector('#item-form')?.addEventListener('submit', event => event.preventDefault());
-  box.querySelectorAll('.link-row').forEach(row => {
-    row.querySelector('[data-link-label]')?.addEventListener('input', event => linkAutoDetect(event.target));
-    row.querySelector('[data-link-url]')?.addEventListener('input', event => linkAutoDetectByUrl(event.target));
-    row.querySelector('[data-link-icon]')?.addEventListener('change', event => linkUpdatePreview(event.target));
-    row.querySelector('[data-link-remove]')?.addEventListener('click', () => row.remove());
+  box.addEventListener('input', event => {
+    if (event.target.matches('[data-link-label]')) linkAutoDetect(event.target);
+    else if (event.target.matches('[data-link-url]')) linkAutoDetectByUrl(event.target);
+  });
+  box.addEventListener('change', event => {
+    if (event.target.matches('[data-link-icon]')) linkUpdatePreview(event.target);
+  });
+  box.addEventListener('click', event => {
+    const removeButton = event.target.closest('[data-link-remove]');
+    if (removeButton) removeButton.closest('.link-row')?.remove();
   });
   box.querySelectorAll('[data-add-link]').forEach(button => {
     button.addEventListener('click', () => addLinkRow('link-rows-' + button.dataset.addLink));
