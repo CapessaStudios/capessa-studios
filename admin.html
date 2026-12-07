@@ -575,7 +575,7 @@
         </button>
       </nav>
       <!-- Botão visitar site -->
-      <button class="visit-btn" id="visit-site-btn" title="Abrir o site" onclick="visitSite()">
+      <button class="visit-btn" id="visit-site-btn" title="Abrir o site" data-visit-site>
         <i class="fa-solid fa-arrow-up-right-from-square"></i>
         <span class="vb-label">Visitar Site</span>
       </button>
@@ -690,6 +690,7 @@ window.addEventListener('resize', updateSidebarMode);
 // Restaurar estado guardado
 try {
   updateVisitBtn();
+  document.getElementById('visit-site-btn')?.addEventListener('click', visitSite);
   const saved = localStorage.getItem('cs-sidebar-collapsed');
   if (saved === '1') setSidebarCollapsed(true);
 } catch(_) {}
@@ -790,7 +791,9 @@ async function loadTab(tab) {
     if (tab === 'settings') renderSettings(tabData[tab]);
     else                    renderList(tab, tabData[tab]);
   } catch (e) {
-    main.innerHTML = `<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><span>Erro ao carregar: ${e.message}</span></div>`;
+    main.innerHTML = '<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><span id="load-error-message"></span></div>';
+    const message = main.querySelector('#load-error-message');
+    if (message) message.textContent = 'Erro ao carregar: ' + (e?.message || 'erro desconhecido');
   }
 }
 
@@ -812,7 +815,7 @@ function badgeHTML(status) {
     'in-dev': { cls:'dev',      icon:'fa-code',           lbl:'Em Dev'        },
     'coming-soon':{ cls:'soon', icon:'fa-clock',          lbl:'Em Breve'      },
   };
-  const m = map[status] || { cls:'', icon:'fa-circle', lbl: status };
+  const m = Object.prototype.hasOwnProperty.call(map, status) ? map[status] : { cls:'', icon:'fa-circle', lbl: esc(status) };
   return `<span class="badge ${m.cls}"><i class="fa-solid ${m.icon}"></i>${m.lbl}</span>`;
 }
 
@@ -848,6 +851,11 @@ function esc(str) {
   return String(str||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+function safeHttpUrl(value) {
+  const url = String(value || '').trim();
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+
 /* ══════════════════════════════════════════════════════════
    RENDER LIST
 ══════════════════════════════════════════════════════════ */
@@ -861,9 +869,9 @@ const TAB_META = {
 };
 
 function renderList(tab, data) {
-  const main  = document.getElementById('main-content');
+  const main = document.getElementById('main-content');
   const items = Object.entries(data);
-  const meta  = TAB_META[tab] || { title: tab, icon: 'fa-circle' };
+  const meta = TAB_META[tab] || { title: tab, icon: 'fa-circle' };
 
   const rows = items.length ? items.map(([id, item]) => {
     const initials = ((item.name||item.title||id)).split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -871,20 +879,21 @@ function renderList(tab, data) {
     if (tab==='games'||tab==='apps') subtitle = `${item.category||''}  ·  v${item.version||''}`;
     if (tab==='tools') subtitle = `${item.category||''}${item.version ? ' · v'+item.version : ''}`;
     if (tab==='lab') subtitle = `${item.category||''}`;
-    if (tab==='news')    subtitle = `${item.category||''} · ${item.date||''}`;
+    if (tab==='news') subtitle = `${item.category||''} · ${item.date||''}`;
     if (tab==='updates') subtitle = `${item.gameId||''} · v${item.version||''} · ${item.date||''}`;
     const badge = (tab==='games'||tab==='apps'||tab==='tools'||tab==='lab') ? badgeHTML(item.status) : '';
-    const colorStyle = item.color ? `background:${item.color}22;color:${item.color}` : '';
+    const safeColor = /^#[0-9a-f]{3,8}$/i.test(String(item.color || '')) ? item.color : '';
+    const safeStyle = safeColor ? `background:${safeColor}22;color:${safeColor}` : '';
     return `
       <div class="item-row">
-        <div class="item-thumb" style="${colorStyle}">${esc(initials)}</div>
+        <div class="item-thumb" style="${safeStyle}">${esc(initials)}</div>
         <div class="item-info">
           <b>${esc(item.name||item.title||id)} ${badge}</b>
           <span>${esc(subtitle)}</span>
         </div>
         <div class="item-actions">
-          <button class="btn-edit"   onclick="openModal('${tab}','${id}')"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
-          <button class="btn-danger" onclick="deleteItem('${tab}','${id}')"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn-edit" type="button" data-action="edit" data-tab="${esc(tab)}" data-id="${esc(id)}"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+          <button class="btn-danger" type="button" data-action="delete" data-tab="${esc(tab)}" data-id="${esc(id)}" aria-label="Apagar ${esc(item.name||item.title||id)}"><i class="fa-solid fa-trash"></i></button>
         </div>
       </div>`;
   }).join('') : `<div class="empty"><i class="fa-solid fa-${meta.icon}"></i><span>Sem itens. Clica em "+ Novo" para adicionar.</span></div>`;
@@ -893,10 +902,23 @@ function renderList(tab, data) {
     <div class="toolbar">
       <h2><i class="fa-solid fa-${meta.icon}" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>${meta.title}</h2>
       <div class="toolbar-actions">
-        <button class="btn-primary" onclick="openModal('${tab}',null)"><i class="fa-solid fa-plus"></i> Novo</button>
+        <button class="btn-primary" type="button" data-action="new" data-tab="${esc(tab)}"><i class="fa-solid fa-plus"></i> Novo</button>
       </div>
     </div>
     ${rows}`;
+
+  // IDs recebidos do Firebase são tratados como dados, nunca como código inline.
+  main.querySelectorAll('[data-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      const targetTab = button.dataset.tab;
+      const targetId = button.dataset.id;
+      if (!TAB_META[targetTab]) return;
+      if (action === 'new') openModal(targetTab, null);
+      else if (action === 'edit' && targetId) openModal(targetTab, targetId);
+      else if (action === 'delete' && targetId) deleteItem(targetTab, targetId);
+    });
+  });
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -954,8 +976,8 @@ function gameFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="f-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('f-img-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('f-cover-file','games/${esc(id||'__id__')}','cover','f-image','f-img-prev','f-img-prog')">
+          <input name="image" id="f-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="f-img-prev">
+          <button type="button" class="btn-upload" data-upload-file="f-cover-file" data-upload-folder="games/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="f-image" data-upload-preview="f-img-prev" data-upload-progress="f-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="f-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -965,8 +987,8 @@ function gameFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="f-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('f-icon-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('f-icon-file','games/${esc(id||'__id__')}','icon','f-icon','f-icon-prev','f-icon-prog')">
+          <input name="icon" id="f-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="f-icon-prev">
+          <button type="button" class="btn-upload" data-upload-file="f-icon-file" data-upload-folder="games/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="f-icon" data-upload-preview="f-icon-prev" data-upload-progress="f-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="f-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -976,7 +998,7 @@ function gameFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('f-screens-file','games/${esc(id||'__id__')}','f-screenshots','f-screens-list','f-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="f-screens-file" data-screens-folder="games/${esc(id||'__id__')}" data-screens-textarea="f-screenshots" data-screens-list="f-screens-list" data-screens-progress="f-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="f-screens-file" accept="image/*" multiple style="display:none">
@@ -989,7 +1011,7 @@ function gameFormHTML(id, d={}) {
     <div class="field"><label>Vídeo ou GIF curto (opcional)</label>
       <div class="img-field-wrap">
         <input name="previewVideo" id="f-pv" value="${esc(d.previewVideo||'')}" placeholder="https://…/demo.mp4  (ou .webm / .gif)">
-        <button type="button" class="btn-upload" onclick="triggerVideoUpload('f-pv-file','games/${esc(id||'__id__')}/preview','f-pv','f-pv-prog')">
+        <button type="button" class="btn-upload" data-video-file="f-pv-file" data-video-folder="games/${esc(id||'__id__')}/preview" data-video-input="f-pv" data-video-progress="f-pv-prog">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
       </div>
@@ -1064,8 +1086,8 @@ function appFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="a-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('a-img-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('a-cover-file','apps/${esc(id||'__id__')}','cover','a-image','a-img-prev','a-img-prog')">
+          <input name="image" id="a-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="a-img-prev">
+          <button type="button" class="btn-upload" data-upload-file="a-cover-file" data-upload-folder="apps/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="a-image" data-upload-preview="a-img-prev" data-upload-progress="a-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="a-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1075,8 +1097,8 @@ function appFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="a-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('a-icon-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('a-icon-file','apps/${esc(id||'__id__')}','icon','a-icon','a-icon-prev','a-icon-prog')">
+          <input name="icon" id="a-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="a-icon-prev">
+          <button type="button" class="btn-upload" data-upload-file="a-icon-file" data-upload-folder="apps/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="a-icon" data-upload-preview="a-icon-prev" data-upload-progress="a-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="a-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1086,7 +1108,7 @@ function appFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('a-screens-file','apps/${esc(id||'__id__')}','a-screenshots','a-screens-list','a-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="a-screens-file" data-screens-folder="apps/${esc(id||'__id__')}" data-screens-textarea="a-screenshots" data-screens-list="a-screens-list" data-screens-progress="a-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="a-screens-file" accept="image/*" multiple style="display:none">
@@ -1098,7 +1120,7 @@ function appFormHTML(id, d={}) {
     <div class="field"><label>Vídeo ou GIF curto (opcional)</label>
       <div class="img-field-wrap">
         <input name="previewVideo" id="a-pv" value="${esc(d.previewVideo||'')}" placeholder="https://…/demo.mp4  (ou .webm / .gif)">
-        <button type="button" class="btn-upload" onclick="triggerVideoUpload('a-pv-file','apps/${esc(id||'__id__')}/preview','a-pv','a-pv-prog')">
+        <button type="button" class="btn-upload" data-video-file="a-pv-file" data-video-folder="apps/${esc(id||'__id__')}/preview" data-video-input="a-pv" data-video-progress="a-pv-prog">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
       </div>
@@ -1146,8 +1168,8 @@ function newsFormHTML(id, d={}) {
       <div class="field"><label>Jogo relacionado</label>${gameSelect('game', d.game||'')}</div>
       <div class="field"><label>Imagem</label>
         <div class="img-field-wrap">
-          <input name="image" id="n-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('n-img-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('n-img-file','news/${esc(id||'__id__')}','cover','n-image','n-img-prev','n-img-prog')">
+          <input name="image" id="n-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="n-img-prev">
+          <button type="button" class="btn-upload" data-upload-file="n-img-file" data-upload-folder="news/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="n-image" data-upload-preview="n-img-prev" data-upload-progress="n-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="n-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1234,8 +1256,8 @@ function toolFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="t-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('t-img-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('t-cover-file','tools/${esc(id||'__id__')}','cover','t-image','t-img-prev','t-img-prog')">
+          <input name="image" id="t-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="t-img-prev">
+          <button type="button" class="btn-upload" data-upload-file="t-cover-file" data-upload-folder="tools/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="t-image" data-upload-preview="t-img-prev" data-upload-progress="t-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="t-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1245,8 +1267,8 @@ function toolFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="t-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('t-icon-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('t-icon-file','tools/${esc(id||'__id__')}','icon','t-icon','t-icon-prev','t-icon-prog')">
+          <input name="icon" id="t-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="t-icon-prev">
+          <button type="button" class="btn-upload" data-upload-file="t-icon-file" data-upload-folder="tools/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="t-icon" data-upload-preview="t-icon-prev" data-upload-progress="t-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="t-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1256,7 +1278,7 @@ function toolFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('t-screens-file','tools/${esc(id||'__id__')}','t-screenshots','t-screens-list','t-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="t-screens-file" data-screens-folder="tools/${esc(id||'__id__')}" data-screens-textarea="t-screenshots" data-screens-list="t-screens-list" data-screens-progress="t-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="t-screens-file" accept="image/*" multiple style="display:none">
@@ -1321,8 +1343,8 @@ function labFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="l-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('l-img-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('l-cover-file','lab/${esc(id||'__id__')}','cover','l-image','l-img-prev','l-img-prog')">
+          <input name="image" id="l-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="l-img-prev">
+          <button type="button" class="btn-upload" data-upload-file="l-cover-file" data-upload-folder="lab/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="l-image" data-upload-preview="l-img-prev" data-upload-progress="l-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="l-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1332,8 +1354,8 @@ function labFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="l-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('l-icon-prev',this.value)">
-          <button type="button" class="btn-upload" onclick="triggerUpload('l-icon-file','lab/${esc(id||'__id__')}','icon','l-icon','l-icon-prev','l-icon-prog')">
+          <input name="icon" id="l-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="l-icon-prev">
+          <button type="button" class="btn-upload" data-upload-file="l-icon-file" data-upload-folder="lab/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="l-icon" data-upload-preview="l-icon-prev" data-upload-progress="l-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="l-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1343,7 +1365,7 @@ function labFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('l-screens-file','lab/${esc(id||'__id__')}','l-screenshots','l-screens-list','l-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="l-screens-file" data-screens-folder="lab/${esc(id||'__id__')}" data-screens-textarea="l-screenshots" data-screens-list="l-screens-list" data-screens-progress="l-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="l-screens-file" accept="image/*" multiple style="display:none">
@@ -1391,16 +1413,63 @@ async function openModal(tab, id) {
     <div class="modal-header">
       <i class="fa-solid ${icon}" style="color:var(--gold)"></i>
       <h3>${isNew ? 'Novo' : 'Editar'} ${label}</h3>
-      <button class="btn-icon" onclick="closeModal()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      <button class="btn-icon" type="button" data-modal-action="close" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <form id="item-form" onsubmit="return false">${formMap[tab](id, d)}</form>
+    <form id="item-form">${formMap[tab](id, d)}</form>
     <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Cancelar</button>
-      <button class="btn-primary" onclick="saveItem('${tab}','${esc(id||'')}')"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+      <button class="btn-secondary" type="button" data-modal-action="close"><i class="fa-solid fa-xmark"></i> Cancelar</button>
+      <button class="btn-primary" type="button" data-modal-action="save" data-tab="${esc(tab)}" data-id="${esc(id||'')}"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
     </div>`;
 
   document.getElementById('modal-bg').classList.add('open');
 
+  box.querySelectorAll('[data-modal-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.modalAction;
+      if (action === 'close') closeModal();
+      else if (action === 'save' && FORM_ICONS[button.dataset.tab]) {
+        saveItem(button.dataset.tab, button.dataset.id || '');
+      }
+    });
+  });
+
+  // Preview e uploads ligados por atributos de dados, sem handlers inline.
+  box.querySelectorAll('[data-preview-target]').forEach(input => {
+    input.addEventListener('input', () => syncPreview(input.dataset.previewTarget, input.value));
+  });
+  box.querySelectorAll('[data-upload-file]').forEach(button => {
+    button.addEventListener('click', () => triggerUpload(
+      button.dataset.uploadFile, button.dataset.uploadFolder, button.dataset.uploadType,
+      button.dataset.uploadInput, button.dataset.uploadPreview, button.dataset.uploadProgress
+    ));
+  });
+  box.querySelectorAll('[data-screens-file]').forEach(button => {
+    button.addEventListener('click', () => triggerScreensUpload(
+      button.dataset.screensFile, button.dataset.screensFolder, button.dataset.screensTextarea,
+      button.dataset.screensList, button.dataset.screensProgress
+    ));
+  });
+  box.querySelectorAll('[data-video-file]').forEach(button => {
+    button.addEventListener('click', () => triggerVideoUpload(
+      button.dataset.videoFile, button.dataset.videoFolder, button.dataset.videoInput, button.dataset.videoProgress
+    ));
+  });
+
+  box.querySelector('#item-form')?.addEventListener('submit', event => event.preventDefault());
+  box.addEventListener('input', event => {
+    if (event.target.matches('[data-link-label]')) linkAutoDetect(event.target);
+    else if (event.target.matches('[data-link-url]')) linkAutoDetectByUrl(event.target);
+  });
+  box.addEventListener('change', event => {
+    if (event.target.matches('[data-link-icon]')) linkUpdatePreview(event.target);
+  });
+  box.addEventListener('click', event => {
+    const removeButton = event.target.closest('[data-link-remove]');
+    if (removeButton) removeButton.closest('.link-row')?.remove();
+  });
+  box.querySelectorAll('[data-add-link]').forEach(button => {
+    button.addEventListener('click', () => addLinkRow('link-rows-' + button.dataset.addLink));
+  });
   // Auto-slug
   if (isNew) {
     const nameEl = box.querySelector('[name="name"],[name="title"]');
@@ -1602,16 +1671,16 @@ function socialRowHTML(item={}, idx) {
         <i class="${esc(iconVal)} social-preview-icon"></i>
       </div>
       <input class="social-inp-label" placeholder="Nome (ex: WhatsApp)" value="${esc(labelVal)}"
-        list="social-suggestions" oninput="socialAutoIcon(this,${idx})">
+        list="social-suggestions" data-social-input>
       <div class="social-icon-wrap">
         <i class="${esc(iconVal)} social-icon-preview-sel"></i>
-        <select class="social-inp-icon" onchange="socialUpdatePreview(this,${idx})">
+        <select class="social-inp-icon" data-social-icon>
           <option value="fas fa-link" ${iconVal==='fas fa-link'?'selected':''}>— ícone —</option>
           ${iconOptions}
         </select>
       </div>
       <input class="social-inp-url" placeholder="URL, número, username..." value="${esc(urlVal)}">
-      <button class="btn-icon social-remove" onclick="removeSocialRow(${idx})" title="Remover">
+      <button class="btn-icon social-remove" data-social-remove title="Remover">
         <i class="fa-solid fa-trash"></i>
       </button>
     </div>`;
@@ -1623,6 +1692,11 @@ function renderSocialList(list) {
   container.innerHTML = list.length
     ? list.map((item, i) => socialRowHTML(item, i)).join('')
     : '<div class="empty" style="padding:20px;font-size:12px;"><i class="fa-solid fa-share-nodes"></i><span>Sem redes sociais. Clica em "+ Adicionar".</span></div>';
+  container.querySelectorAll('.social-row').forEach((row, idx) => {
+    row.querySelector('[data-social-input]')?.addEventListener('input', event => socialAutoIcon(event.target, idx));
+    row.querySelector('[data-social-icon]')?.addEventListener('change', event => socialUpdatePreview(event.target, idx));
+    row.querySelector('[data-social-remove]')?.addEventListener('click', () => removeSocialRow(idx));
+  });
 }
 
 function addSocialRow() {
@@ -1654,6 +1728,11 @@ function renderFounderSocialList(list) {
   container.innerHTML = list.length
     ? list.map((item, i) => founderSocialRowHTML(item, i)).join('')
     : '<div class="empty" style="padding:20px;font-size:12px;"><i class="fa-solid fa-user-pen"></i><span>Sem redes do fundador. Clica em "+ Adicionar".</span></div>';
+  container.querySelectorAll('.social-row').forEach((row, idx) => {
+    row.querySelector('[data-founder-social-input]')?.addEventListener('input', event => founderSocialAutoIcon(event.target, idx));
+    row.querySelector('[data-founder-social-icon]')?.addEventListener('change', event => founderSocialUpdatePreview(event.target, idx));
+    row.querySelector('[data-founder-social-remove]')?.addEventListener('click', () => removeFounderSocialRow(idx));
+  });
 }
 
 function founderSocialRowHTML(item={}, idx) {
@@ -1669,16 +1748,16 @@ function founderSocialRowHTML(item={}, idx) {
         <i class="${esc(iconVal)} social-preview-icon"></i>
       </div>
       <input class="social-inp-label" placeholder="Nome (ex: LinkedIn)" value="${esc(labelVal)}"
-        list="social-suggestions" oninput="founderSocialAutoIcon(this,${idx})">
+        list="social-suggestions" data-founder-social-input>
       <div class="social-icon-wrap">
         <i class="${esc(iconVal)} social-icon-preview-sel"></i>
-        <select class="social-inp-icon" onchange="founderSocialUpdatePreview(this,${idx})">
+        <select class="social-inp-icon" data-founder-social-icon>
           <option value="fas fa-link" ${iconVal==='fas fa-link'?'selected':''}>— ícone —</option>
           ${iconOptions}
         </select>
       </div>
       <input class="social-inp-url" placeholder="URL, número, username..." value="${esc(urlVal)}">
-      <button class="btn-icon social-remove" onclick="removeFounderSocialRow(${idx})" title="Remover">
+      <button class="btn-icon social-remove" data-founder-social-remove title="Remover">
         <i class="fa-solid fa-trash"></i>
       </button>
     </div>`;
@@ -1780,9 +1859,9 @@ function renderSettings(d={}) {
       <div class="field"><label><i class="fa-solid fa-image" style="font-size:10px"></i> Foto do Fundador</label>
         <div class="img-field-wrap">
           <input id="s-founder-photo" value="${esc(s.founderPhoto||'')}" placeholder="URL da foto"
-            oninput="syncPreview('s-founder-photo-prev',this.value)">
+            data-preview-target="s-founder-photo-prev">
           <button type="button" class="btn-upload"
-            onclick="triggerUpload('s-founder-photo-file','studio','founder-photo','s-founder-photo','s-founder-photo-prev','s-founder-photo-prog')">
+            data-upload-file="s-founder-photo-file" data-upload-folder="studio" data-upload-type="founder-photo" data-upload-input="s-founder-photo" data-upload-preview="s-founder-photo-prev" data-upload-progress="s-founder-photo-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="s-founder-photo-prev" class="img-preview ${s.founderPhoto?'show':''}"
@@ -1815,10 +1894,10 @@ function renderSettings(d={}) {
           <input type="url" id="admin-site-url"
             placeholder="https://capessastudios.github.io/capessa-studios"
             value="${escAttr(getSiteUrl())}"
-            oninput="saveSiteUrl(this.value)" />
+            data-site-url-input />
         </div>
         <button class="btn-primary" style="flex-shrink:0;height:40px;margin-bottom:1px;"
-          onclick="visitSite()">
+          data-visit-site>
           <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir
         </button>
       </div>
@@ -1844,7 +1923,7 @@ function renderSettings(d={}) {
         <span></span>
       </div>
       <div id="social-list"></div>
-      <button class="btn-secondary" onclick="addSocialRow()" style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
+      <button class="btn-secondary" data-add-social style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
         <i class="fa-solid fa-plus"></i> Adicionar rede / contacto
       </button>
       <p style="font-size:11px;color:var(--text3);margin-top:8px;">
@@ -1867,7 +1946,7 @@ function renderSettings(d={}) {
         <span></span>
       </div>
       <div id="founder-social-list"></div>
-      <button class="btn-secondary" onclick="addFounderSocialRow()" style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
+      <button class="btn-secondary" data-add-founder-social style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
         <i class="fa-solid fa-plus"></i> Adicionar rede / contacto
       </button>
     </div>
@@ -1887,12 +1966,26 @@ function renderSettings(d={}) {
     </div>
 
     <div style="display:flex;justify-content:flex-end;margin-top:4px">
-      <button class="btn-primary" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk"></i> Guardar Configurações</button>
+      <button class="btn-primary" data-save-settings><i class="fa-solid fa-floppy-disk"></i> Guardar Configurações</button>
     </div>`;
 
   renderSocialList(socialList);
   renderFounderSocialList(founderSocialList);
   fillAutoStatsInfo(stats.downloads);
+  main.querySelector('[data-site-url-input]')?.addEventListener('input', event => saveSiteUrl(event.target.value));
+  main.querySelector('[data-visit-site]')?.addEventListener('click', visitSite);
+  main.querySelector('[data-add-social]')?.addEventListener('click', addSocialRow);
+  main.querySelector('[data-add-founder-social]')?.addEventListener('click', addFounderSocialRow);
+  main.querySelector('[data-save-settings]')?.addEventListener('click', saveSettings);
+  main.querySelectorAll('[data-preview-target]').forEach(input => {
+    input.addEventListener('input', () => syncPreview(input.dataset.previewTarget, input.value));
+  });
+  main.querySelectorAll('[data-upload-file]').forEach(button => {
+    button.addEventListener('click', () => triggerUpload(
+      button.dataset.uploadFile, button.dataset.uploadFolder, button.dataset.uploadType,
+      button.dataset.uploadInput, button.dataset.uploadPreview, button.dataset.uploadProgress
+    ));
+  });
 }
 
 /* Mostra os valores automáticos (só leitura) nas Configurações */
@@ -1955,7 +2048,7 @@ function renderTeam(teamObj) {
   main.innerHTML = `
     <div class="toolbar">
       <h2><i class="fa-solid fa-users" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>Equipa</h2>
-      <button class="btn-primary" onclick="openMemberForm()">
+      <button class="btn-primary" type="button" data-team-new>
         <i class="fa-solid fa-plus"></i> Novo Membro
       </button>
     </div>
@@ -1970,25 +2063,43 @@ function renderTeam(teamObj) {
       </div>`}
 
     <!-- Modal overlay -->
-    <div id="team-modal-overlay" class="modal-overlay" onclick="closeMemberForm(event)" style="display:none;">
-      <div class="modal-box" onclick="event.stopPropagation()">
+    <div id="team-modal-overlay" class="modal-overlay" style="display:none;">
+      <div class="modal-box">
         <div class="modal-header">
           <h3 id="modal-title">Novo Membro</h3>
-          <button class="modal-close" onclick="closeMemberForm()"><i class="fa-solid fa-xmark"></i></button>
+          <button class="modal-close" type="button" data-member-action="close"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="modal-body" class="modal-body"></div>
       </div>
     </div>
   `;
+
+  main.querySelector('[data-team-new]')?.addEventListener('click', () => openMemberForm());
+  main.querySelectorAll('[data-member-photo]').forEach(img => {
+    img.addEventListener('error', () => {
+      img.style.display = 'none';
+      const fallback = img.nextElementSibling;
+      if (fallback) fallback.style.display = 'flex';
+    }, { once: true });
+  });
+  main.querySelectorAll('[data-team-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const memberId = button.dataset.id;
+      if (!memberId || !tabData.team?.[memberId]) return;
+      if (button.dataset.teamAction === 'edit') openMemberForm(memberId);
+      else if (button.dataset.teamAction === 'delete') deleteMember(memberId, tabData.team[memberId].name || '');
+    });
+  });
+  main.querySelector('#team-modal-overlay [data-member-action="close"]')?.addEventListener('click', () => closeMemberForm());
 }
 
 function renderMemberCard(m) {
-  const initials = (m.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const initials = esc((m.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase());
   return `
     <div class="member-card" data-id="${esc(m.id||'')}">
       <div class="member-card-photo">
         ${m.photo
-          ? `<img src="${esc(m.photo)}" alt="${esc(m.name||'')}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          ? `<img src="${esc(safeHttpUrl(m.photo))}" alt="${esc(m.name||'')}" data-member-photo>`
           : ''}
         <div class="member-card-initials" ${m.photo?'style="display:none"':''}>${initials}</div>
         ${(m.order===1)||((m.roleTag||'').toLowerCase().includes('fundador'))
@@ -2000,10 +2111,10 @@ function renderMemberCard(m) {
         <div class="member-card-role">${esc(m.role||'')}</div>
       </div>
       <div class="member-card-actions">
-        <button class="btn-secondary btn-small" onclick="openMemberForm('${esc(m.id||'')}')">
+        <button class="btn-secondary btn-small" type="button" data-team-action="edit" data-id="${esc(m.id||'')}">
           <i class="fa-solid fa-pen"></i> Editar
         </button>
-        <button class="btn-danger btn-small" onclick="deleteMember('${esc(m.id||'')}','${esc(m.name||'')}')">
+        <button class="btn-danger btn-small" type="button" data-team-action="delete" data-id="${esc(m.id||'')}">
           <i class="fa-solid fa-trash"></i>
         </button>
       </div>
@@ -2026,7 +2137,7 @@ function openMemberForm(memberId) {
   body.innerHTML = `
     <div class="row2">
       <div class="field"><label>Nome completo *</label>
-        <input id="m-name" value="${esc(m.name||'')}" placeholder="Ex: João Silva" oninput="autoSlug()">
+        <input id="m-name" value="${esc(m.name||'')}" placeholder="Ex: João Silva">
       </div>
       <div class="field"><label>ID (gerado automaticamente)</label>
         <input id="m-id" value="${esc(m.id||'')}" placeholder="joao-silva" style="font-family:monospace;font-size:12px;">
@@ -2054,10 +2165,8 @@ function openMemberForm(memberId) {
     </div>
     <div class="field"><label><i class="fa-solid fa-image" style="font-size:10px"></i> Foto</label>
       <div class="img-field-wrap">
-        <input id="m-photo" value="${esc(m.photo||'')}" placeholder="URL da foto"
-          oninput="syncPreview('m-photo-prev',this.value)">
-        <button type="button" class="btn-upload"
-          onclick="triggerUpload('m-photo-file','team/${esc(m.id||'novo')}','photo','m-photo','m-photo-prev','m-photo-prog')">
+        <input id="m-photo" value="${esc(m.photo||'')}" placeholder="URL da foto" data-preview-target="m-photo-prev">
+        <button type="button" class="btn-upload" data-member-photo-upload data-upload-folder="team/${esc(m.id||'novo')}">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
         <img id="m-photo-prev" class="img-preview ${m.photo?'show':''}" src="${esc(m.photo||'')}" alt="">
@@ -2071,18 +2180,33 @@ function openMemberForm(memberId) {
       <span></span><span>Nome</span><span>Ícone Font Awesome</span><span>URL / Link</span><span></span>
     </div>
     <div id="m-social-list"></div>
-    <button class="btn-secondary" onclick="addMemberSocialRow()" style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
+    <button class="btn-secondary" type="button" data-member-action="add-social" style="margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12px;">
       <i class="fa-solid fa-plus"></i> Adicionar rede
     </button>
 
     <div class="modal-footer">
-      <button class="btn-secondary" onclick="closeMemberForm()">Cancelar</button>
-      <button class="btn-primary" onclick="saveMember('${esc(memberId||'')}')">
+      <button class="btn-secondary" type="button" data-member-action="close">Cancelar</button>
+      <button class="btn-primary" type="button" data-member-action="save" data-id="${esc(memberId||'')}">
         <i class="fa-solid fa-floppy-disk"></i> Guardar
       </button>
     </div>
   `;
 
+  body.querySelector('#m-name')?.addEventListener('input', autoSlug);
+  body.querySelector('#m-photo')?.addEventListener('input', event => syncPreview('m-photo-prev', event.target.value));
+  body.querySelector('[data-member-photo-upload]')?.addEventListener('click', event => {
+    const button = event.currentTarget;
+    triggerUpload('m-photo-file', button.dataset.uploadFolder, 'photo', 'm-photo', 'm-photo-prev', 'm-photo-prog');
+  });
+  body.querySelectorAll('[data-member-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.memberAction;
+      if (action === 'close') closeMemberForm();
+      else if (action === 'add-social') addMemberSocialRow();
+      else if (action === 'save') saveMember(button.dataset.id || '');
+    });
+  });
+  overlay.onclick = event => { if (event.target === overlay) closeMemberForm(event); };
   renderMemberSocialList(socialRows);
   overlay.style.display = 'flex';
   document.getElementById('m-name').focus();
@@ -2112,7 +2236,8 @@ function addMemberSocialRow(row) {
     <input class="ms-label" value="${esc(row?.label||'')}" placeholder="GitHub">
     <input class="ms-icon"  value="${esc(row?.icon||'')}"  placeholder="fab fa-github" list="social-suggestions">
     <input class="ms-url"   value="${esc(row?.url||'')}"   placeholder="https://…" type="url">
-    <button class="btn-danger" onclick="this.closest('.social-row').remove()"><i class="fa-solid fa-trash"></i></button>`;
+    <button class="btn-danger" type="button" data-remove-social="true"><i class="fa-solid fa-trash"></i></button>`;
+  div.querySelector('[data-remove-social]')?.addEventListener('click', () => div.remove());
   cont.appendChild(div);
 }
 
@@ -2245,7 +2370,7 @@ function renderReviews() {
     `<option value="${esc(pid)}"${reviewsProject===pid?' selected':''}>${esc(reviewNames[pid] || pid)}</option>`).join('');
 
   const chip = (key, label) =>
-    `<button class="rv-chip${reviewsFilter===key?' active':''}" onclick="setReviewsFilter('${key}')">${label}</button>`;
+    `<button class="rv-chip${reviewsFilter===key?' active':''}" data-review-filter="${key}">${label}</button>`;
 
   const cards = list.length ? list.map(r => {
     const stars = [1,2,3,4,5].map(n => `<i class="fa-solid fa-star${n<=r.rating?'':' off'}"></i>`).join('');
@@ -2264,9 +2389,9 @@ function renderReviews() {
           <label for="rvr-${esc(r.rid)}">${replied ? 'A tua resposta' : 'Responder'}</label>
           <textarea id="rvr-${esc(r.rid)}" maxlength="1000" placeholder="Escreve uma resposta pública…">${esc(replied ? r.reply.text : '')}</textarea>
           <div class="rv-reply-actions">
-            <button class="btn-primary" onclick="saveReply('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-reply"></i> ${replied ? 'Atualizar resposta' : 'Responder'}</button>
-            ${replied ? `<button class="btn-edit" onclick="removeReply('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-eraser"></i> Remover resposta</button>` : ''}
-            <button class="btn-danger" onclick="deleteReview('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-trash"></i> Apagar avaliação</button>
+            <button class="btn-primary" data-review-action="reply" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-reply"></i> ${replied ? 'Atualizar resposta' : 'Responder'}</button>
+            ${replied ? `<button class="btn-edit" data-review-action="remove-reply" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-eraser"></i> Remover resposta</button>` : ''}
+            <button class="btn-danger" data-review-action="delete" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-trash"></i> Apagar avaliação</button>
             ${replied ? `<span class="rv-replied"><i class="fa-solid fa-check"></i> Respondido a ${esc(fmtReviewDate(r.reply.createdAt))}</span>` : ''}
           </div>
         </div>
@@ -2278,16 +2403,33 @@ function renderReviews() {
       <h2><i class="fa-solid fa-star" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>Avaliações
         <span style="font-size:12px;color:var(--text3);font-weight:400;margin-left:8px;">${all.length} no total · ${pending} por responder</span></h2>
       <div class="toolbar-actions">
-        <button class="btn-secondary" onclick="loadTab('reviews')"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+        <button class="btn-secondary" data-review-refresh><i class="fa-solid fa-rotate"></i> Atualizar</button>
       </div>
     </div>
     <div class="rv-filters">
       ${chip('all','Todas')}${chip('pending','Por responder')}${chip('replied','Respondidas')}
-      <select onchange="setReviewsProject(this.value)" aria-label="Filtrar por projeto">
+      <select data-review-project aria-label="Filtrar por projeto">
         <option value="">Todos os projetos</option>${projOpts}
       </select>
     </div>
     ${cards}`;
+
+  // Eventos delegados: IDs do Firebase são dados, nunca código JavaScript inline.
+  main.querySelectorAll('[data-review-filter]').forEach(button => {
+    button.addEventListener('click', () => setReviewsFilter(button.dataset.reviewFilter));
+  });
+  main.querySelector('[data-review-refresh]')?.addEventListener('click', () => loadTab('reviews'));
+  main.querySelector('[data-review-project]')?.addEventListener('change', event => setReviewsProject(event.target.value));
+  main.querySelectorAll('[data-review-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const pid = button.dataset.pid;
+      const rid = button.dataset.rid;
+      if (!pid || !rid || !reviewsRaw[pid]?.[rid]) return;
+      if (button.dataset.reviewAction === 'reply') saveReply(pid, rid);
+      else if (button.dataset.reviewAction === 'remove-reply') removeReply(pid, rid);
+      else if (button.dataset.reviewAction === 'delete') deleteReview(pid, rid);
+    });
+  });
 }
 
 function setReviewsFilter(f)  { reviewsFilter = f;  renderReviews(); }
@@ -2469,7 +2611,10 @@ function triggerScreensUpload(fileInputId, folder, textareaId, listId, progressI
 
     const allUrls = [...existing, ...newUrls].filter(Boolean);
     if (textarea) textarea.value = allUrls.join('\n');
-    if (list) list.innerHTML = allUrls.map(u => `<img src="${u}" title="${u}">`).join('');
+    if (list) list.innerHTML = allUrls.map(u => {
+      const safeUrl = esc(safeHttpUrl(u));
+      return safeUrl ? `<img src="${safeUrl}" title="${esc(u)}" alt="">` : '';
+    }).join('');
     if (prog) { prog.textContent = `${newUrls.length} screenshot(s) enviado(s) ✓`; setTimeout(() => prog.classList.remove('show'), 3000); }
     showToast(`${newUrls.length} screenshot(s) enviado(s)!`);
     fileInput.value = '';
@@ -2509,7 +2654,7 @@ const CTA_OPTIONS = [
 ];
 
 function linksIconSelect(current='') {
-  return `<select class="link-col-icon" onchange="linkUpdatePreview(this)">
+  return `<select class="link-col-icon" data-link-icon>
     ${LINK_SUGGESTIONS.map(o=>`<option value="${o.icon}" ${current===o.icon?'selected':''}>${o.label}</option>`).join('')}
     <option value="fas fa-link" ${current==='fas fa-link'?'selected':''}>Outro</option>
   </select>`;
@@ -2524,17 +2669,17 @@ function linksCtaSelect(current='') {
 function linkRowHTML(link={}) {
   return `<div class="link-row">
     <div style="display:flex;align-items:center;gap:6px;">
-      <i class="${link.icon||'fas fa-download'} link-icon-preview" style="color:var(--gold);width:14px;text-align:center;flex-shrink:0;"></i>
+      <i class="${esc(link.icon||'fas fa-download')} link-icon-preview" style="color:var(--gold);width:14px;text-align:center;flex-shrink:0;"></i>
       <input type="text" list="link-suggestions" placeholder="Label"
         value="${esc(link.label||'')}"
-        oninput="linkAutoDetect(this)"
+        data-link-label
         style="flex:1">
     </div>
     <input type="url" placeholder="https://..." value="${esc(link.url||'')}"
-      oninput="linkAutoDetectByUrl(this)">
+      data-link-url>
     ${linksIconSelect(link.icon||'fas fa-download')}
     ${linksCtaSelect(link.cta||'')}
-    <button type="button" class="link-row-del" onclick="this.closest('.link-row').remove()" title="Remover">
+    <button type="button" class="link-row-del" data-link-remove title="Remover">
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>`;
@@ -2558,7 +2703,7 @@ function linksFieldHTML(linksRaw, prefix) {
   return `
     <datalist id="link-suggestions">${suggestions}</datalist>
     <div class="link-rows" id="link-rows-${prefix}">${rows}</div>
-    <button type="button" class="btn-add-link" onclick="addLinkRow('link-rows-${prefix}')">
+    <button type="button" class="btn-add-link" data-add-link="${prefix}">
       <i class="fa-solid fa-plus"></i> Adicionar link
     </button>
     <small style="color:var(--text3);font-size:11px;margin-top:4px;display:block;">

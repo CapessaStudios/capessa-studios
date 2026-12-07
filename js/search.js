@@ -15,13 +15,28 @@ const GlobalSearch = (() => {
 
   /* ── Fetch JSON do Firebase ─────────────────────────────── */
   async function fbFetch(path) {
+    const normalize = raw => {
+      if (!raw || typeof raw !== 'object') return [];
+      return (Array.isArray(raw) ? raw : Object.values(raw)).filter(
+        item => item && typeof item === 'object'
+      );
+    };
+
     try {
       const res = await fetch(`${FB}/${path}.json`);
-      if (!res.ok) return null;
-      const raw = await res.json();
-      if (!raw || typeof raw !== 'object') return [];
-      return Array.isArray(raw) ? raw.filter(Boolean) : Object.values(raw).filter(Boolean);
-    } catch { return []; }
+      if (res.ok) {
+        const items = normalize(await res.json());
+        if (items.length) return items;
+      }
+    } catch { /* Tenta os dados estáticos se o Firebase estiver indisponível. */ }
+
+    try {
+      const fallback = await fetch(`${SITE}/data/${path}.json`);
+      if (!fallback.ok) return [];
+      return normalize(await fallback.json());
+    } catch {
+      return [];
+    }
   }
 
   /* ── Construir índice flat a partir do Firebase ─────────── */
@@ -43,7 +58,7 @@ const GlobalSearch = (() => {
       title:    g.name  || '',
       sub:      g.category || '',
       url:      `${SITE}/projects/${g.id}/index.html`,
-      haystack: [g.name, g.category, g.shortDesc, g.description, ...(g.tags||[])]
+      haystack: [g.name, g.category, g.shortDesc, g.description, ...(Array.isArray(g.tags) ? g.tags : [])]
                   .filter(Boolean).join(' ').toLowerCase(),
     }));
 
@@ -54,7 +69,7 @@ const GlobalSearch = (() => {
       title:    a.name  || '',
       sub:      a.category || '',
       url:      `${SITE}/pages/apps.html`,
-      haystack: [a.name, a.category, a.shortDesc, a.description, ...(a.tags||[])]
+      haystack: [a.name, a.category, a.shortDesc, a.description, ...(Array.isArray(a.tags) ? a.tags : [])]
                   .filter(Boolean).join(' ').toLowerCase(),
     }));
 
@@ -65,7 +80,7 @@ const GlobalSearch = (() => {
       title:    t.name  || '',
       sub:      t.category || '',
       url:      t.url && t.url !== '#' ? t.url : `${SITE}/pages/tools.html`,
-      haystack: [t.name, t.category, t.shortDesc, t.description, ...(t.tags||[])]
+      haystack: [t.name, t.category, t.shortDesc, t.description, ...(Array.isArray(t.tags) ? t.tags : [])]
                   .filter(Boolean).join(' ').toLowerCase(),
     }));
 
@@ -76,7 +91,7 @@ const GlobalSearch = (() => {
       title:    l.name  || '',
       sub:      l.category || '',
       url:      l.url && l.url !== '#' ? l.url : `${SITE}/pages/lab.html`,
-      haystack: [l.name, l.category, l.shortDesc, l.description, ...(l.tags||[])]
+      haystack: [l.name, l.category, l.shortDesc, l.description, ...(Array.isArray(l.tags) ? l.tags : [])]
                   .filter(Boolean).join(' ').toLowerCase(),
     }));
 
@@ -87,7 +102,7 @@ const GlobalSearch = (() => {
       title:    n.title || '',
       sub:      n.category || '',
       url:      `${SITE}/pages/news.html`,
-      haystack: [n.title, n.summary, n.content, n.category, ...(n.tags||[])]
+      haystack: [n.title, n.summary, n.content, n.category, ...(Array.isArray(n.tags) ? n.tags : [])]
                   .filter(Boolean).join(' ').toLowerCase(),
     }));
 
@@ -97,8 +112,13 @@ const GlobalSearch = (() => {
   async function getIndex() {
     if (index) return index;
     if (!indexPromise) indexPromise = buildIndex();
-    index = await indexPromise;
-    return index;
+    try {
+      index = await indexPromise;
+      return index;
+    } catch (error) {
+      indexPromise = null;
+      throw error;
+    }
   }
 
   /* ── Pesquisa com suporte a múltiplas palavras ──────────── */
@@ -140,11 +160,11 @@ const GlobalSearch = (() => {
 
     let html = '';
     Object.entries(groups).forEach(([type, list]) => {
-      html += `<div class="search-results-group-label">${type}</div>`;
+      html += `<div class="search-results-group-label">${esc(type)}</div>`;
       html += list.map(item => `
-        <a class="search-result-item" href="${item.url}">
-          <div class="search-result-icon" style="color:${item.color}" aria-hidden="true">
-            <i class="${item.icon}"></i>
+        <a class="search-result-item" href="${escAttr(safeHref(item.url))}">
+          <div class="search-result-icon" style="color:${safeColor(item.color)}" aria-hidden="true">
+            <i class="${escAttr(safeIcon(item.icon))}"></i>
           </div>
           <div>
             <div class="search-result-title">${esc(item.title)}</div>
@@ -160,6 +180,31 @@ const GlobalSearch = (() => {
     const d = document.createElement('div');
     d.textContent = str || '';
     return d.innerHTML;
+  }
+
+  // Firebase content is data, never trusted markup or a trusted destination.
+  function escAttr(value) {
+    return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function safeHref(value) {
+    try {
+      const url = new URL(String(value || ''), SITE + '/');
+      return ['https:', 'http:'].includes(url.protocol) ? url.href : SITE + '/';
+    } catch {
+      return SITE + '/';
+    }
+  }
+
+  function safeColor(value) {
+    const color = String(value || '');
+    return /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#D4AF37';
+  }
+
+  function safeIcon(value) {
+    const icon = String(value || '');
+    return /^[a-z0-9 _-]+$/i.test(icon) ? icon : 'fas fa-cube';
   }
 
   /* ── Ligar cada input de pesquisa ───────────────────────── */
