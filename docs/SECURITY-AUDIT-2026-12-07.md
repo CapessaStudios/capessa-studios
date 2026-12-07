@@ -25,6 +25,10 @@ Branch: `improvements/safe-audit-2026`
 
 **Ainda requer revisão:** existem outros templates e controlos do painel que geram HTML dinamicamente. Fazer uma revisão completa antes da publicação e testar o CRUD no browser.
 
+### Alto — outros handlers inline ainda por rever
+
+A revisão encontrou handlers inline adicionais nos formulários de equipa, avaliações e linhas de redes sociais. Alguns interpolam IDs/nomes de registos remotos em argumentos JavaScript. A correção aplicada a `renderList` e ao modal principal não cobre ainda esses componentes. Devem ser migrados para `dataset` + `addEventListener` e testados antes de considerar a branch pronta para merge.
+
 ### Médio — avaliações públicas e spam
 
 A criação de avaliações continua pública por desenho. As regras validam campos e tamanho, mas não fornecem rate limiting robusto. Para produção, considerar uma função/serviço confiável com limitação de frequência e proteção anti-spam.
