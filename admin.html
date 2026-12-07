@@ -2094,12 +2094,12 @@ function renderTeam(teamObj) {
 }
 
 function renderMemberCard(m) {
-  const initials = (m.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const initials = esc((m.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase());
   return `
     <div class="member-card" data-id="${esc(m.id||'')}">
       <div class="member-card-photo">
         ${m.photo
-          ? `<img src="${esc(m.photo)}" alt="${esc(m.name||'')}" data-member-photo>`
+          ? `<img src="${esc(safeHttpUrl(m.photo))}" alt="${esc(m.name||'')}" data-member-photo>`
           : ''}
         <div class="member-card-initials" ${m.photo?'style="display:none"':''}>${initials}</div>
         ${(m.order===1)||((m.roleTag||'').toLowerCase().includes('fundador'))
