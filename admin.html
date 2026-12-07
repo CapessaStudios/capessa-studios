@@ -690,6 +690,7 @@ window.addEventListener('resize', updateSidebarMode);
 // Restaurar estado guardado
 try {
   updateVisitBtn();
+  document.getElementById('visit-site-btn')?.addEventListener('click', visitSite);
   const saved = localStorage.getItem('cs-sidebar-collapsed');
   if (saved === '1') setSidebarCollapsed(true);
 } catch(_) {}
@@ -1889,7 +1890,7 @@ function renderSettings(d={}) {
             data-site-url-input />
         </div>
         <button class="btn-primary" style="flex-shrink:0;height:40px;margin-bottom:1px;"
-          onclick="visitSite()">
+          data-visit-site>
           <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir
         </button>
       </div>
