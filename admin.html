@@ -1964,12 +1964,12 @@ function renderSettings(d={}) {
 
   renderSocialList(socialList);
   renderFounderSocialList(founderSocialList);
+  fillAutoStatsInfo(stats.downloads);
   main.querySelector('[data-site-url-input]')?.addEventListener('input', event => saveSiteUrl(event.target.value));
   main.querySelector('[data-visit-site]')?.addEventListener('click', visitSite);
   main.querySelector('[data-add-social]')?.addEventListener('click', addSocialRow);
   main.querySelector('[data-add-founder-social]')?.addEventListener('click', addFounderSocialRow);
   main.querySelector('[data-save-settings]')?.addEventListener('click', saveSettings);
-  fillAutoStatsInfo(stats.downloads);
 }
 
 /* Mostra os valores automáticos (só leitura) nas Configurações */
