@@ -29,6 +29,10 @@ Branch: `improvements/safe-audit-2026`
 
 A revisão encontrou handlers inline adicionais nos formulários de equipa, avaliações e linhas de redes sociais. Alguns interpolam IDs/nomes de registos remotos em argumentos JavaScript. A correção aplicada a `renderList` e ao modal principal não cobre ainda esses componentes. Devem ser migrados para `dataset` + `addEventListener` e testados antes de considerar a branch pronta para merge.
 
+### Equipa — ações migradas, upload ainda pendente
+
+Os botões de editar/apagar membros e o fluxo de abrir/fechar/guardar o formulário de membro foram migrados para listeners e atributos `data-*`. O nome e o ID do membro já não são passados em strings JavaScript inline para essas ações. O botão de upload e a pré-visualização da fotografia ainda usam handlers inline e precisam de migração/teste.
+
 ### Médio — avaliações públicas e spam
 
 A criação de avaliações continua pública por desenho. As regras validam campos e tamanho, mas não fornecem rate limiting robusto. Para produção, considerar uma função/serviço confiável com limitação de frequência e proteção anti-spam.
