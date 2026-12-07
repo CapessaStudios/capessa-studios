@@ -142,9 +142,9 @@ const GlobalSearch = (() => {
     Object.entries(groups).forEach(([type, list]) => {
       html += `<div class="search-results-group-label">${type}</div>`;
       html += list.map(item => `
-        <a class="search-result-item" href="${item.url}">
-          <div class="search-result-icon" style="color:${item.color}" aria-hidden="true">
-            <i class="${item.icon}"></i>
+        <a class="search-result-item" href="${escAttr(safeHref(item.url))}">
+          <div class="search-result-icon" style="color:${safeColor(item.color)}" aria-hidden="true">
+            <i class="${escAttr(safeIcon(item.icon))}"></i>
           </div>
           <div>
             <div class="search-result-title">${esc(item.title)}</div>
@@ -160,6 +160,31 @@ const GlobalSearch = (() => {
     const d = document.createElement('div');
     d.textContent = str || '';
     return d.innerHTML;
+  }
+
+  // Firebase content is data, never trusted markup or a trusted destination.
+  function escAttr(value) {
+    return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function safeHref(value) {
+    try {
+      const url = new URL(String(value || ''), SITE + '/');
+      return ['https:', 'http:'].includes(url.protocol) ? url.href : SITE + '/';
+    } catch {
+      return SITE + '/';
+    }
+  }
+
+  function safeColor(value) {
+    const color = String(value || '');
+    return /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#D4AF37';
+  }
+
+  function safeIcon(value) {
+    const icon = String(value || '');
+    return /^[a-z0-9 _-]+$/i.test(icon) ? icon : 'fas fa-cube';
   }
 
   /* ── Ligar cada input de pesquisa ───────────────────────── */
