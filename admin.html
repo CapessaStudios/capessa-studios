@@ -1626,16 +1626,16 @@ function socialRowHTML(item={}, idx) {
         <i class="${esc(iconVal)} social-preview-icon"></i>
       </div>
       <input class="social-inp-label" placeholder="Nome (ex: WhatsApp)" value="${esc(labelVal)}"
-        list="social-suggestions" oninput="socialAutoIcon(this,${idx})">
+        list="social-suggestions" data-social-input>
       <div class="social-icon-wrap">
         <i class="${esc(iconVal)} social-icon-preview-sel"></i>
-        <select class="social-inp-icon" onchange="socialUpdatePreview(this,${idx})">
+        <select class="social-inp-icon" data-social-icon>
           <option value="fas fa-link" ${iconVal==='fas fa-link'?'selected':''}>— ícone —</option>
           ${iconOptions}
         </select>
       </div>
       <input class="social-inp-url" placeholder="URL, número, username..." value="${esc(urlVal)}">
-      <button class="btn-icon social-remove" onclick="removeSocialRow(${idx})" title="Remover">
+      <button class="btn-icon social-remove" data-social-remove title="Remover">
         <i class="fa-solid fa-trash"></i>
       </button>
     </div>`;
@@ -1647,6 +1647,11 @@ function renderSocialList(list) {
   container.innerHTML = list.length
     ? list.map((item, i) => socialRowHTML(item, i)).join('')
     : '<div class="empty" style="padding:20px;font-size:12px;"><i class="fa-solid fa-share-nodes"></i><span>Sem redes sociais. Clica em "+ Adicionar".</span></div>';
+  container.querySelectorAll('.social-row').forEach((row, idx) => {
+    row.querySelector('[data-social-input]')?.addEventListener('input', event => socialAutoIcon(event.target, idx));
+    row.querySelector('[data-social-icon]')?.addEventListener('change', event => socialUpdatePreview(event.target, idx));
+    row.querySelector('[data-social-remove]')?.addEventListener('click', () => removeSocialRow(idx));
+  });
 }
 
 function addSocialRow() {
@@ -1678,6 +1683,11 @@ function renderFounderSocialList(list) {
   container.innerHTML = list.length
     ? list.map((item, i) => founderSocialRowHTML(item, i)).join('')
     : '<div class="empty" style="padding:20px;font-size:12px;"><i class="fa-solid fa-user-pen"></i><span>Sem redes do fundador. Clica em "+ Adicionar".</span></div>';
+  container.querySelectorAll('.social-row').forEach((row, idx) => {
+    row.querySelector('[data-founder-social-input]')?.addEventListener('input', event => founderSocialAutoIcon(event.target, idx));
+    row.querySelector('[data-founder-social-icon]')?.addEventListener('change', event => founderSocialUpdatePreview(event.target, idx));
+    row.querySelector('[data-founder-social-remove]')?.addEventListener('click', () => removeFounderSocialRow(idx));
+  });
 }
 
 function founderSocialRowHTML(item={}, idx) {
@@ -1693,16 +1703,16 @@ function founderSocialRowHTML(item={}, idx) {
         <i class="${esc(iconVal)} social-preview-icon"></i>
       </div>
       <input class="social-inp-label" placeholder="Nome (ex: LinkedIn)" value="${esc(labelVal)}"
-        list="social-suggestions" oninput="founderSocialAutoIcon(this,${idx})">
+        list="social-suggestions" data-founder-social-input>
       <div class="social-icon-wrap">
         <i class="${esc(iconVal)} social-icon-preview-sel"></i>
-        <select class="social-inp-icon" onchange="founderSocialUpdatePreview(this,${idx})">
+        <select class="social-inp-icon" data-founder-social-icon>
           <option value="fas fa-link" ${iconVal==='fas fa-link'?'selected':''}>— ícone —</option>
           ${iconOptions}
         </select>
       </div>
       <input class="social-inp-url" placeholder="URL, número, username..." value="${esc(urlVal)}">
-      <button class="btn-icon social-remove" onclick="removeFounderSocialRow(${idx})" title="Remover">
+      <button class="btn-icon social-remove" data-founder-social-remove title="Remover">
         <i class="fa-solid fa-trash"></i>
       </button>
     </div>`;
@@ -2096,10 +2106,8 @@ function openMemberForm(memberId) {
     </div>
     <div class="field"><label><i class="fa-solid fa-image" style="font-size:10px"></i> Foto</label>
       <div class="img-field-wrap">
-        <input id="m-photo" value="${esc(m.photo||'')}" placeholder="URL da foto"
-          oninput="syncPreview('m-photo-prev',this.value)">
-        <button type="button" class="btn-upload"
-          onclick="triggerUpload('m-photo-file','team/${esc(m.id||'novo')}','photo','m-photo','m-photo-prev','m-photo-prog')">
+        <input id="m-photo" value="${esc(m.photo||'')}" placeholder="URL da foto" data-preview-target="m-photo-prev">
+        <button type="button" class="btn-upload" data-member-photo-upload data-upload-folder="team/${esc(m.id||'novo')}">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
         <img id="m-photo-prev" class="img-preview ${m.photo?'show':''}" src="${esc(m.photo||'')}" alt="">
@@ -2126,6 +2134,11 @@ function openMemberForm(memberId) {
   `;
 
   body.querySelector('#m-name')?.addEventListener('input', autoSlug);
+  body.querySelector('#m-photo')?.addEventListener('input', event => syncPreview('m-photo-prev', event.target.value));
+  body.querySelector('[data-member-photo-upload]')?.addEventListener('click', event => {
+    const button = event.currentTarget;
+    triggerUpload('m-photo-file', button.dataset.uploadFolder, 'photo', 'm-photo', 'm-photo-prev', 'm-photo-prog');
+  });
   body.querySelectorAll('[data-member-action]').forEach(button => {
     button.addEventListener('click', () => {
       const action = button.dataset.memberAction;
