@@ -1970,6 +1970,15 @@ function renderSettings(d={}) {
   main.querySelector('[data-add-social]')?.addEventListener('click', addSocialRow);
   main.querySelector('[data-add-founder-social]')?.addEventListener('click', addFounderSocialRow);
   main.querySelector('[data-save-settings]')?.addEventListener('click', saveSettings);
+  main.querySelectorAll('[data-preview-target]').forEach(input => {
+    input.addEventListener('input', () => syncPreview(input.dataset.previewTarget, input.value));
+  });
+  main.querySelectorAll('[data-upload-file]').forEach(button => {
+    button.addEventListener('click', () => triggerUpload(
+      button.dataset.uploadFile, button.dataset.uploadFolder, button.dataset.uploadType,
+      button.dataset.uploadInput, button.dataset.uploadPreview, button.dataset.uploadProgress
+    ));
+  });
 }
 
 /* Mostra os valores automáticos (só leitura) nas Configurações */
