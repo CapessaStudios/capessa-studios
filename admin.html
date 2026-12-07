@@ -2006,6 +2006,13 @@ function renderTeam(teamObj) {
   `;
 
   main.querySelector('[data-team-new]')?.addEventListener('click', () => openMemberForm());
+  main.querySelectorAll('[data-member-photo]').forEach(img => {
+    img.addEventListener('error', () => {
+      img.style.display = 'none';
+      const fallback = img.nextElementSibling;
+      if (fallback) fallback.style.display = 'flex';
+    }, { once: true });
+  });
   main.querySelectorAll('[data-team-action]').forEach(button => {
     button.addEventListener('click', () => {
       const memberId = button.dataset.id;
@@ -2023,7 +2030,7 @@ function renderMemberCard(m) {
     <div class="member-card" data-id="${esc(m.id||'')}">
       <div class="member-card-photo">
         ${m.photo
-          ? `<img src="${esc(m.photo)}" alt="${esc(m.name||'')}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          ? `<img src="${esc(m.photo)}" alt="${esc(m.name||'')}" data-member-photo>`
           : ''}
         <div class="member-card-initials" ${m.photo?'style="display:none"':''}>${initials}</div>
         ${(m.order===1)||((m.roleTag||'').toLowerCase().includes('fundador'))
@@ -2291,7 +2298,7 @@ function renderReviews() {
     `<option value="${esc(pid)}"${reviewsProject===pid?' selected':''}>${esc(reviewNames[pid] || pid)}</option>`).join('');
 
   const chip = (key, label) =>
-    `<button class="rv-chip${reviewsFilter===key?' active':''}" onclick="setReviewsFilter('${key}')">${label}</button>`;
+    `<button class="rv-chip${reviewsFilter===key?' active':''}" data-review-filter="${key}">${label}</button>`;
 
   const cards = list.length ? list.map(r => {
     const stars = [1,2,3,4,5].map(n => `<i class="fa-solid fa-star${n<=r.rating?'':' off'}"></i>`).join('');
@@ -2310,9 +2317,9 @@ function renderReviews() {
           <label for="rvr-${esc(r.rid)}">${replied ? 'A tua resposta' : 'Responder'}</label>
           <textarea id="rvr-${esc(r.rid)}" maxlength="1000" placeholder="Escreve uma resposta pública…">${esc(replied ? r.reply.text : '')}</textarea>
           <div class="rv-reply-actions">
-            <button class="btn-primary" onclick="saveReply('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-reply"></i> ${replied ? 'Atualizar resposta' : 'Responder'}</button>
-            ${replied ? `<button class="btn-edit" onclick="removeReply('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-eraser"></i> Remover resposta</button>` : ''}
-            <button class="btn-danger" onclick="deleteReview('${esc(r.pid)}','${esc(r.rid)}')"><i class="fa-solid fa-trash"></i> Apagar avaliação</button>
+            <button class="btn-primary" data-review-action="reply" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-reply"></i> ${replied ? 'Atualizar resposta' : 'Responder'}</button>
+            ${replied ? `<button class="btn-edit" data-review-action="remove-reply" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-eraser"></i> Remover resposta</button>` : ''}
+            <button class="btn-danger" data-review-action="delete" data-pid="${esc(r.pid)}" data-rid="${esc(r.rid)}"><i class="fa-solid fa-trash"></i> Apagar avaliação</button>
             ${replied ? `<span class="rv-replied"><i class="fa-solid fa-check"></i> Respondido a ${esc(fmtReviewDate(r.reply.createdAt))}</span>` : ''}
           </div>
         </div>
@@ -2324,16 +2331,33 @@ function renderReviews() {
       <h2><i class="fa-solid fa-star" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>Avaliações
         <span style="font-size:12px;color:var(--text3);font-weight:400;margin-left:8px;">${all.length} no total · ${pending} por responder</span></h2>
       <div class="toolbar-actions">
-        <button class="btn-secondary" onclick="loadTab('reviews')"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+        <button class="btn-secondary" data-review-refresh><i class="fa-solid fa-rotate"></i> Atualizar</button>
       </div>
     </div>
     <div class="rv-filters">
       ${chip('all','Todas')}${chip('pending','Por responder')}${chip('replied','Respondidas')}
-      <select onchange="setReviewsProject(this.value)" aria-label="Filtrar por projeto">
+      <select data-review-project aria-label="Filtrar por projeto">
         <option value="">Todos os projetos</option>${projOpts}
       </select>
     </div>
     ${cards}`;
+
+  // Eventos delegados: IDs do Firebase são dados, nunca código JavaScript inline.
+  main.querySelectorAll('[data-review-filter]').forEach(button => {
+    button.addEventListener('click', () => setReviewsFilter(button.dataset.reviewFilter));
+  });
+  main.querySelector('[data-review-refresh]')?.addEventListener('click', () => loadTab('reviews'));
+  main.querySelector('[data-review-project]')?.addEventListener('change', event => setReviewsProject(event.target.value));
+  main.querySelectorAll('[data-review-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const pid = button.dataset.pid;
+      const rid = button.dataset.rid;
+      if (!pid || !rid || !reviewsRaw[pid]?.[rid]) return;
+      if (button.dataset.reviewAction === 'reply') saveReply(pid, rid);
+      else if (button.dataset.reviewAction === 'remove-reply') removeReply(pid, rid);
+      else if (button.dataset.reviewAction === 'delete') deleteReview(pid, rid);
+    });
+  });
 }
 
 function setReviewsFilter(f)  { reviewsFilter = f;  renderReviews(); }
