@@ -1,18 +1,18 @@
 {
   "rules": {
-    "games":   { ".read": true, ".write": "auth != null" },
-    "apps":    { ".read": true, ".write": "auth != null" },
-    "news":    { ".read": true, ".write": "auth != null" },
-    "updates": { ".read": true, ".write": "auth != null" },
-    "settings":{ ".read": true, ".write": "auth != null" },
-    "tools":   { ".read": true, ".write": "auth != null" },
-    "lab":     { ".read": true, ".write": "auth != null" },
+    "games":   { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "apps":    { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "news":    { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "updates": { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "settings":{ ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "tools":   { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
+    "lab":     { ".read": true, ".write": "auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1'" },
 
     "reviews": {
       ".read": true,
       "$projectId": {
         "$reviewId": {
-          ".write": "auth != null || (!data.exists() && newData.exists() && !newData.hasChild('reply') && (root.child('games').child($projectId).exists() || root.child('apps').child($projectId).exists()))",
+          ".write": "(auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1') || (!data.exists() && newData.exists() && !newData.hasChild('reply') && (root.child('games').child($projectId).exists() || root.child('apps').child($projectId).exists()))",
           ".validate": "newData.hasChildren(['name', 'rating', 'createdAt'])",
           "name":      { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
           "rating":    { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 == 0" },
@@ -33,7 +33,7 @@
       ".read": true,
       "downloads": {
         "$projectId": {
-          ".write": "auth != null || ((root.child('games').child($projectId).exists() || root.child('apps').child($projectId).exists()) && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1)",
+          ".write": "(auth != null && auth.uid == 'cictZRDklpVf6M3HDSlDXYr9Qds1') || ((root.child('games').child($projectId).exists() || root.child('apps').child($projectId).exists()) && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1)",
           ".validate": "newData.isNumber()"
         }
       }
