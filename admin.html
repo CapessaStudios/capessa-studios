@@ -791,7 +791,9 @@ async function loadTab(tab) {
     if (tab === 'settings') renderSettings(tabData[tab]);
     else                    renderList(tab, tabData[tab]);
   } catch (e) {
-    main.innerHTML = `<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><span>Erro ao carregar: ${e.message}</span></div>`;
+    main.innerHTML = '<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i><span id="load-error-message"></span></div>';
+    const message = main.querySelector('#load-error-message');
+    if (message) message.textContent = 'Erro ao carregar: ' + (e?.message || 'erro desconhecido');
   }
 }
 
@@ -847,6 +849,11 @@ function gameSelect(name, selected='') {
 
 function esc(str) {
   return String(str||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function safeHttpUrl(value) {
+  const url = String(value || '').trim();
+  return /^https?:\/\//i.test(url) ? url : '';
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -2604,7 +2611,10 @@ function triggerScreensUpload(fileInputId, folder, textareaId, listId, progressI
 
     const allUrls = [...existing, ...newUrls].filter(Boolean);
     if (textarea) textarea.value = allUrls.join('\n');
-    if (list) list.innerHTML = allUrls.map(u => `<img src="${u}" title="${u}">`).join('');
+    if (list) list.innerHTML = allUrls.map(u => {
+      const safeUrl = esc(safeHttpUrl(u));
+      return safeUrl ? `<img src="${safeUrl}" title="${esc(u)}" alt="">` : '';
+    }).join('');
     if (prog) { prog.textContent = `${newUrls.length} screenshot(s) enviado(s) ✓`; setTimeout(() => prog.classList.remove('show'), 3000); }
     showToast(`${newUrls.length} screenshot(s) enviado(s)!`);
     fileInput.value = '';
