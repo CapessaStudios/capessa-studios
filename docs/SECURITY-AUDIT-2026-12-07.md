@@ -15,12 +15,15 @@ Branch: `improvements/safe-audit-2026`
 - Regras do Realtime Database restringem a escrita administrativa ao UID configurado; a criação de avaliações públicas continua sujeita a validações.
 - O painel `admin.html` só apresenta a área administrativa à conta com o UID autorizado.
 - `js/search.js` foi reforçado: URLs recebidos do Firebase são limitados a HTTP/HTTPS; cor e classes de ícones são validadas; valores inseridos em atributos HTML são escapados.
+- `admin.html`: lista e ações principais do modal usam listeners, evitando interpolar IDs remotos em handlers inline; cor e badge também têm validação/escape.
 
 ## Achados que ainda exigem correção/revisão
 
 ### Alto — atributos inline no painel administrativo
 
-Em `admin.html`, a lista administrativa constrói atributos `onclick` interpolando o ID de cada registo. O ID vem das chaves do Firebase. Deve ser escapado como argumento JavaScript/atributo HTML ou, preferencialmente, substituir os handlers inline por listeners com `addEventListener` e `dataset`. Rever também os restantes templates que interpolam dados remotos.
+**Correção parcial aplicada nesta branch:** a lista administrativa usa agora `data-action` / `data-id` e listeners com `addEventListener`; os IDs do Firebase deixaram de ser interpolados em comandos `onclick`. As ações do modal (guardar/fechar) também passaram a listeners e atributos de dados. A cor dos itens é limitada a valores hexadecimais e o estado do badge é escapado.
+
+**Ainda requer revisão:** existem outros templates e controlos do painel que geram HTML dinamicamente. Fazer uma revisão completa antes da publicação e testar o CRUD no browser.
 
 ### Médio — avaliações públicas e spam
 
