@@ -968,7 +968,7 @@ function gameFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="f-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('f-img-prev',this.value)">
+          <input name="image" id="f-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="f-img-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('f-cover-file','games/${esc(id||'__id__')}','cover','f-image','f-img-prev','f-img-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -979,7 +979,7 @@ function gameFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="f-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('f-icon-prev',this.value)">
+          <input name="icon" id="f-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="f-icon-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('f-icon-file','games/${esc(id||'__id__')}','icon','f-icon','f-icon-prev','f-icon-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1078,7 +1078,7 @@ function appFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="a-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('a-img-prev',this.value)">
+          <input name="image" id="a-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="a-img-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('a-cover-file','apps/${esc(id||'__id__')}','cover','a-image','a-img-prev','a-img-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1089,7 +1089,7 @@ function appFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="a-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('a-icon-prev',this.value)">
+          <input name="icon" id="a-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="a-icon-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('a-icon-file','apps/${esc(id||'__id__')}','icon','a-icon','a-icon-prev','a-icon-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1160,7 +1160,7 @@ function newsFormHTML(id, d={}) {
       <div class="field"><label>Jogo relacionado</label>${gameSelect('game', d.game||'')}</div>
       <div class="field"><label>Imagem</label>
         <div class="img-field-wrap">
-          <input name="image" id="n-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('n-img-prev',this.value)">
+          <input name="image" id="n-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="n-img-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('n-img-file','news/${esc(id||'__id__')}','cover','n-image','n-img-prev','n-img-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1248,7 +1248,7 @@ function toolFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="t-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('t-img-prev',this.value)">
+          <input name="image" id="t-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="t-img-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('t-cover-file','tools/${esc(id||'__id__')}','cover','t-image','t-img-prev','t-img-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1259,7 +1259,7 @@ function toolFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="t-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('t-icon-prev',this.value)">
+          <input name="icon" id="t-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="t-icon-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('t-icon-file','tools/${esc(id||'__id__')}','icon','t-icon','t-icon-prev','t-icon-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1335,7 +1335,7 @@ function labFormHTML(id, d={}) {
     <div class="row2">
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
-          <input name="image" id="l-image" value="${esc(d.image||'')}" placeholder="URL da imagem" oninput="syncPreview('l-img-prev',this.value)">
+          <input name="image" id="l-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="l-img-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('l-cover-file','lab/${esc(id||'__id__')}','cover','l-image','l-img-prev','l-img-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1346,7 +1346,7 @@ function labFormHTML(id, d={}) {
       </div>
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
-          <input name="icon" id="l-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" oninput="syncPreview('l-icon-prev',this.value)">
+          <input name="icon" id="l-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="l-icon-prev">
           <button type="button" class="btn-upload" onclick="triggerUpload('l-icon-file','lab/${esc(id||'__id__')}','icon','l-icon','l-icon-prev','l-icon-prog')">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
@@ -1423,6 +1423,28 @@ async function openModal(tab, id) {
         saveItem(button.dataset.tab, button.dataset.id || '');
       }
     });
+  });
+
+  // Preview e uploads ligados por atributos de dados, sem handlers inline.
+  box.querySelectorAll('[data-preview-target]').forEach(input => {
+    input.addEventListener('input', () => syncPreview(input.dataset.previewTarget, input.value));
+  });
+  box.querySelectorAll('[data-upload-file]').forEach(button => {
+    button.addEventListener('click', () => triggerUpload(
+      button.dataset.uploadFile, button.dataset.uploadFolder, button.dataset.uploadType,
+      button.dataset.uploadInput, button.dataset.uploadPreview, button.dataset.uploadProgress
+    ));
+  });
+  box.querySelectorAll('[data-screens-file]').forEach(button => {
+    button.addEventListener('click', () => triggerScreensUpload(
+      button.dataset.screensFile, button.dataset.screensFolder, button.dataset.screensTextarea,
+      button.dataset.screensList, button.dataset.screensProgress
+    ));
+  });
+  box.querySelectorAll('[data-video-file]').forEach(button => {
+    button.addEventListener('click', () => triggerVideoUpload(
+      button.dataset.videoFile, button.dataset.videoFolder, button.dataset.videoInput, button.dataset.videoProgress
+    ));
   });
 
   // Auto-slug
@@ -1814,9 +1836,9 @@ function renderSettings(d={}) {
       <div class="field"><label><i class="fa-solid fa-image" style="font-size:10px"></i> Foto do Fundador</label>
         <div class="img-field-wrap">
           <input id="s-founder-photo" value="${esc(s.founderPhoto||'')}" placeholder="URL da foto"
-            oninput="syncPreview('s-founder-photo-prev',this.value)">
+            data-preview-target="s-founder-photo-prev">
           <button type="button" class="btn-upload"
-            onclick="triggerUpload('s-founder-photo-file','studio','founder-photo','s-founder-photo','s-founder-photo-prev','s-founder-photo-prog')">
+            data-upload-file="s-founder-photo-file" data-upload-folder="studio" data-upload-type="founder-photo" data-upload-input="s-founder-photo" data-upload-preview="s-founder-photo-prev" data-upload-progress="s-founder-photo-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="s-founder-photo-prev" class="img-preview ${s.founderPhoto?'show':''}"
