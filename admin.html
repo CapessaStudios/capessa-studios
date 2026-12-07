@@ -2669,7 +2669,7 @@ function linksCtaSelect(current='') {
 function linkRowHTML(link={}) {
   return `<div class="link-row">
     <div style="display:flex;align-items:center;gap:6px;">
-      <i class="${link.icon||'fas fa-download'} link-icon-preview" style="color:var(--gold);width:14px;text-align:center;flex-shrink:0;"></i>
+      <i class="${esc(link.icon||'fas fa-download')} link-icon-preview" style="color:var(--gold);width:14px;text-align:center;flex-shrink:0;"></i>
       <input type="text" list="link-suggestions" placeholder="Label"
         value="${esc(link.label||'')}"
         data-link-label
