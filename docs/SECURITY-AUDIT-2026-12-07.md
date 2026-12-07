@@ -15,7 +15,7 @@ Branch: `improvements/safe-audit-2026`
 - Regras do Realtime Database restringem a escrita administrativa ao UID configurado; a criação de avaliações públicas continua sujeita a validações.
 - O painel `admin.html` só apresenta a área administrativa à conta com o UID autorizado.
 - `js/search.js` foi reforçado: URLs recebidos do Firebase são limitados a HTTP/HTTPS; cor e classes de ícones são validadas; valores inseridos em atributos HTML são escapados. A pesquisa tenta agora os ficheiros estáticos em `data/` quando o Firebase falha ou não devolve itens, e valida `tags` como array.
-- `admin.html`: lista e ações principais do modal usam listeners, evitando interpolar IDs remotos em handlers inline; cor e badge também têm validação/escape.
+- `admin.html`: lista e ações principais do modal usam listeners, evitando interpolar IDs remotos em handlers inline; cor e badge também têm validação/escape. Os previews de screenshots e fotos da equipa aceitam apenas URLs HTTP/HTTPS e escapam atributos; mensagens de erro são apresentadas como texto, não HTML; classes de ícones de links e etiquetas de pesquisa são escapadas.
 
 ## Achados que ainda exigem correção/revisão
 
@@ -27,7 +27,7 @@ Branch: `improvements/safe-audit-2026`
 
 ### Alto — handlers inline removidos, comportamento por testar
 
-Os templates já não contêm handlers HTML inline. Os handlers programáticos usados para upload de ficheiros e eventos de overlay continuam a ser listeners/propriedades JavaScript, não atributos HTML. É necessário testar no browser se todos os controlos continuam a funcionar, sobretudo uploads, preview de imagens, adição/remoção de redes e links dinâmicos.
+Os templates já não contêm handlers HTML inline. Os handlers programáticos usados para upload de ficheiros e eventos de overlay continuam a ser listeners/propriedades JavaScript, não atributos HTML. A revisão também corrigiu a inserção de mensagens de erro e URLs de screenshots/fotos em HTML. É necessário testar no browser se todos os controlos continuam a funcionar, sobretudo uploads, preview de imagens, adição/remoção de redes e links dinâmicos.
 
 ### Equipa — ações, preview e upload migrados
 
@@ -64,4 +64,4 @@ O limite de uma contagem por projeto a cada 24 horas usa `localStorage`, que pod
 
 ## Limites
 
-Esta é uma revisão estática, não um teste funcional. Foram validados por parsing JSON `firebase-rules.json` e os ficheiros `data/games.json`, `data/apps.json`, `data/news.json`, `data/tools.json` e `data/lab.json`; a sintaxe JavaScript do script inline de `admin.html` e de `js/search.js` também compilou sem erros. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A branch não está pronta para publicação até esses testes passarem. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
+Não existe `package.json` nem workflow de GitHub Actions na branch para executar testes automatizados em CI; as verificações de sintaxe foram feitas diretamente no conteúdo recuperado do repositório. Esta é uma revisão estática, não um teste funcional. Foram validados por parsing JSON `firebase-rules.json` e os ficheiros `data/games.json`, `data/apps.json`, `data/news.json`, `data/tools.json` e `data/lab.json`; a sintaxe JavaScript do script inline de `admin.html` e de `js/search.js` também compilou sem erros. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A branch não está pronta para publicação até esses testes passarem. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
