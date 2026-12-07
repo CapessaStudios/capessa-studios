@@ -812,7 +812,7 @@ function badgeHTML(status) {
     'in-dev': { cls:'dev',      icon:'fa-code',           lbl:'Em Dev'        },
     'coming-soon':{ cls:'soon', icon:'fa-clock',          lbl:'Em Breve'      },
   };
-  const m = map[status] || { cls:'', icon:'fa-circle', lbl: status };
+  const m = Object.prototype.hasOwnProperty.call(map, status) ? map[status] : { cls:'', icon:'fa-circle', lbl: esc(status) };
   return `<span class="badge ${m.cls}"><i class="fa-solid ${m.icon}"></i>${m.lbl}</span>`;
 }
 
@@ -1405,15 +1405,25 @@ async function openModal(tab, id) {
     <div class="modal-header">
       <i class="fa-solid ${icon}" style="color:var(--gold)"></i>
       <h3>${isNew ? 'Novo' : 'Editar'} ${label}</h3>
-      <button class="btn-icon" onclick="closeModal()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      <button class="btn-icon" type="button" data-modal-action="close" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <form id="item-form" onsubmit="return false">${formMap[tab](id, d)}</form>
     <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Cancelar</button>
-      <button class="btn-primary" onclick="saveItem('${tab}','${esc(id||'')}')"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+      <button class="btn-secondary" type="button" data-modal-action="close"><i class="fa-solid fa-xmark"></i> Cancelar</button>
+      <button class="btn-primary" type="button" data-modal-action="save" data-tab="${esc(tab)}" data-id="${esc(id||'')}"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
     </div>`;
 
   document.getElementById('modal-bg').classList.add('open');
+
+  box.querySelectorAll('[data-modal-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.modalAction;
+      if (action === 'close') closeModal();
+      else if (action === 'save' && FORM_ICONS[button.dataset.tab]) {
+        saveItem(button.dataset.tab, button.dataset.id || '');
+      }
+    });
+  });
 
   // Auto-slug
   if (isNew) {
