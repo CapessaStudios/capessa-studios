@@ -1979,7 +1979,7 @@ function renderTeam(teamObj) {
   main.innerHTML = `
     <div class="toolbar">
       <h2><i class="fa-solid fa-users" style="color:var(--gold);margin-right:8px;font-size:.9em;"></i>Equipa</h2>
-      <button class="btn-primary" onclick="openMemberForm()">
+      <button class="btn-primary" type="button" data-team-new>
         <i class="fa-solid fa-plus"></i> Novo Membro
       </button>
     </div>
@@ -2004,6 +2004,17 @@ function renderTeam(teamObj) {
       </div>
     </div>
   `;
+
+  main.querySelector('[data-team-new]')?.addEventListener('click', () => openMemberForm());
+  main.querySelectorAll('[data-team-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const memberId = button.dataset.id;
+      if (!memberId || !tabData.team?.[memberId]) return;
+      if (button.dataset.teamAction === 'edit') openMemberForm(memberId);
+      else if (button.dataset.teamAction === 'delete') deleteMember(memberId, tabData.team[memberId].name || '');
+    });
+  });
+  main.querySelector('#team-modal-overlay [data-member-action="close"]')?.addEventListener('click', () => closeMemberForm());
 }
 
 function renderMemberCard(m) {
@@ -2118,14 +2129,6 @@ function openMemberForm(memberId) {
   });
   overlay.onclick = event => { if (event.target === overlay) closeMemberForm(event); };
   renderMemberSocialList(socialRows);
-  document.getElementById('team-admin-grid')?.querySelectorAll('[data-team-action]').forEach(button => {
-    button.addEventListener('click', () => {
-      const memberId = button.dataset.id;
-      if (!memberId || !tabData.team?.[memberId]) return;
-      if (button.dataset.teamAction === 'edit') openMemberForm(memberId);
-      else if (button.dataset.teamAction === 'delete') deleteMember(memberId, tabData.team[memberId].name || '');
-    });
-  });
   overlay.style.display = 'flex';
   document.getElementById('m-name').focus();
 }
