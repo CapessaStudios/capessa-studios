@@ -14,7 +14,7 @@ Branch: `improvements/safe-audit-2026`
 
 - Regras do Realtime Database restringem a escrita administrativa ao UID configurado; a criação de avaliações públicas continua sujeita a validações.
 - O painel `admin.html` só apresenta a área administrativa à conta com o UID autorizado.
-- `js/search.js` foi reforçado: URLs recebidos do Firebase são limitados a HTTP/HTTPS; cor e classes de ícones são validadas; valores inseridos em atributos HTML são escapados.
+- `js/search.js` foi reforçado: URLs recebidos do Firebase são limitados a HTTP/HTTPS; cor e classes de ícones são validadas; valores inseridos em atributos HTML são escapados. A pesquisa tenta agora os ficheiros estáticos em `data/` quando o Firebase falha ou não devolve itens, e valida `tags` como array.
 - `admin.html`: lista e ações principais do modal usam listeners, evitando interpolar IDs remotos em handlers inline; cor e badge também têm validação/escape.
 
 ## Achados que ainda exigem correção/revisão
@@ -23,7 +23,7 @@ Branch: `improvements/safe-audit-2026`
 
 **Correção parcial aplicada nesta branch:** a lista administrativa usa agora `data-action` / `data-id` e listeners com `addEventListener`; os IDs do Firebase deixaram de ser interpolados em comandos `onclick`. As ações do modal (guardar/fechar) também passaram a listeners e atributos de dados. A cor dos itens é limitada a valores hexadecimais e o estado do badge é escapado.
 
-**Ainda requer revisão:** existem outros templates e controlos do painel que geram HTML dinamicamente. Fazer uma revisão completa antes da publicação e testar o CRUD no browser.
+**Ainda requer revisão:** existem outros templates e controlos do painel que geram HTML dinamicamente. A revisão de 07/12 migrou as ações das avaliações para `data-*` + listeners e removeu o `onerror` inline do cartão de membro. Permanecem handlers inline nos formulários de upload/preview, redes sociais, links e configurações; a migração desses componentes e os testes no browser continuam pendentes.
 
 ### Alto — outros handlers inline ainda por rever
 
@@ -31,7 +31,11 @@ A revisão encontrou handlers inline adicionais nos formulários de equipa, aval
 
 ### Equipa — ações migradas, upload ainda pendente
 
-Os botões de editar/apagar membros e o fluxo de abrir/fechar/guardar o formulário de membro foram migrados para listeners e atributos `data-*`. O nome e o ID do membro já não são passados em strings JavaScript inline para essas ações. O botão de upload e a pré-visualização da fotografia ainda usam handlers inline e precisam de migração/teste.
+Os botões de editar/apagar membros e o fluxo de abrir/fechar/guardar o formulário de membro usam listeners e atributos `data-*`. A imagem do membro passou a usar um listener `error` em vez de `onerror` inline. O botão de upload e a pré-visualização da fotografia ainda usam handlers inline e precisam de migração/teste.
+
+### Avaliações — ações sem IDs em JavaScript inline
+
+As ações de responder, remover resposta e apagar avaliação passaram a usar `data-pid`/`data-rid` e listeners. O listener confirma que o registo ainda existe em `reviewsRaw` antes de executar a ação.
 
 ### Médio — avaliações públicas e spam
 
@@ -60,4 +64,4 @@ O limite de uma contagem por projeto a cada 24 horas usa `localStorage`, que pod
 
 ## Limites
 
-Esta é uma revisão estática parcial dos ficheiros consultados. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
+Esta é uma revisão estática parcial. Foram validados por parsing JSON `firebase-rules.json` e os ficheiros `data/games.json`, `data/apps.json`, `data/news.json`, `data/tools.json` e `data/lab.json`. Ainda não foram executados testes num browser, Firebase Emulator ou projeto Firebase real. Permanecem handlers inline no painel e não se deve considerar a branch pronta para publicação. A segurança efetiva depende de aplicar e validar as regras no Firebase; a verificação de UID no frontend, sozinha, não protege a base de dados.
