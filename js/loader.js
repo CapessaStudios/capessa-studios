@@ -1047,6 +1047,36 @@ async function loadProjectPage(base) {
   const titleEl = document.getElementById('project-name');
   if (titleEl) titleEl.textContent = game.name;
 
+  // Metadados SEO próprios para cada jogo ou aplicação.
+  const seoDescription = String(game.shortDesc || game.description || game.name)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+  document.title = `${game.name} — Capessa Studios`;
+  const descriptionTag = document.querySelector('meta[name="description"]');
+  if (descriptionTag) descriptionTag.setAttribute('content', seoDescription);
+
+  const canonicalUrl = new URL(location.pathname, location.origin);
+  canonicalUrl.searchParams.set('id', projectId);
+  let canonicalTag = document.querySelector('link[rel="canonical"]');
+  if (!canonicalTag) {
+    canonicalTag = document.createElement('link');
+    canonicalTag.rel = 'canonical';
+    document.head.appendChild(canonicalTag);
+  }
+  canonicalTag.href = canonicalUrl.href;
+
+  const updateMeta = (selector, value) => {
+    const tag = document.querySelector(selector);
+    if (tag) tag.setAttribute('content', value);
+  };
+  updateMeta('meta[property="og:title"]', `${game.name} — Capessa Studios`);
+  updateMeta('meta[property="og:description"]', seoDescription);
+  updateMeta('meta[property="og:url"]', canonicalUrl.href);
+  updateMeta('meta[name="twitter:title"]', `${game.name} — Capessa Studios`);
+  updateMeta('meta[name="twitter:description"]', seoDescription);
+
   const taglineEl = document.getElementById('project-tagline');
   if (taglineEl) taglineEl.textContent = game.shortDesc || '';
 
