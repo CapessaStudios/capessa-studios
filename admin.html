@@ -969,7 +969,7 @@ function gameFormHTML(id, d={}) {
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
           <input name="image" id="f-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="f-img-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('f-cover-file','games/${esc(id||'__id__')}','cover','f-image','f-img-prev','f-img-prog')">
+          <button type="button" class="btn-upload" data-upload-file="f-cover-file" data-upload-folder="games/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="f-image" data-upload-preview="f-img-prev" data-upload-progress="f-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="f-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -980,7 +980,7 @@ function gameFormHTML(id, d={}) {
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
           <input name="icon" id="f-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="f-icon-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('f-icon-file','games/${esc(id||'__id__')}','icon','f-icon','f-icon-prev','f-icon-prog')">
+          <button type="button" class="btn-upload" data-upload-file="f-icon-file" data-upload-folder="games/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="f-icon" data-upload-preview="f-icon-prev" data-upload-progress="f-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="f-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -990,7 +990,7 @@ function gameFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('f-screens-file','games/${esc(id||'__id__')}','f-screenshots','f-screens-list','f-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="f-screens-file" data-screens-folder="games/${esc(id||'__id__')}" data-screens-textarea="f-screenshots" data-screens-list="f-screens-list" data-screens-progress="f-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="f-screens-file" accept="image/*" multiple style="display:none">
@@ -1003,7 +1003,7 @@ function gameFormHTML(id, d={}) {
     <div class="field"><label>Vídeo ou GIF curto (opcional)</label>
       <div class="img-field-wrap">
         <input name="previewVideo" id="f-pv" value="${esc(d.previewVideo||'')}" placeholder="https://…/demo.mp4  (ou .webm / .gif)">
-        <button type="button" class="btn-upload" onclick="triggerVideoUpload('f-pv-file','games/${esc(id||'__id__')}/preview','f-pv','f-pv-prog')">
+        <button type="button" class="btn-upload" data-video-file="f-pv-file" data-video-folder="games/${esc(id||'__id__')}/preview" data-video-input="f-pv" data-video-progress="f-pv-prog">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
       </div>
@@ -1079,7 +1079,7 @@ function appFormHTML(id, d={}) {
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
           <input name="image" id="a-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="a-img-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('a-cover-file','apps/${esc(id||'__id__')}','cover','a-image','a-img-prev','a-img-prog')">
+          <button type="button" class="btn-upload" data-upload-file="a-cover-file" data-upload-folder="apps/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="a-image" data-upload-preview="a-img-prev" data-upload-progress="a-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="a-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1090,7 +1090,7 @@ function appFormHTML(id, d={}) {
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
           <input name="icon" id="a-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="a-icon-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('a-icon-file','apps/${esc(id||'__id__')}','icon','a-icon','a-icon-prev','a-icon-prog')">
+          <button type="button" class="btn-upload" data-upload-file="a-icon-file" data-upload-folder="apps/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="a-icon" data-upload-preview="a-icon-prev" data-upload-progress="a-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="a-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1100,7 +1100,7 @@ function appFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('a-screens-file','apps/${esc(id||'__id__')}','a-screenshots','a-screens-list','a-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="a-screens-file" data-screens-folder="apps/${esc(id||'__id__')}" data-screens-textarea="a-screenshots" data-screens-list="a-screens-list" data-screens-progress="a-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="a-screens-file" accept="image/*" multiple style="display:none">
@@ -1112,7 +1112,7 @@ function appFormHTML(id, d={}) {
     <div class="field"><label>Vídeo ou GIF curto (opcional)</label>
       <div class="img-field-wrap">
         <input name="previewVideo" id="a-pv" value="${esc(d.previewVideo||'')}" placeholder="https://…/demo.mp4  (ou .webm / .gif)">
-        <button type="button" class="btn-upload" onclick="triggerVideoUpload('a-pv-file','apps/${esc(id||'__id__')}/preview','a-pv','a-pv-prog')">
+        <button type="button" class="btn-upload" data-video-file="a-pv-file" data-video-folder="apps/${esc(id||'__id__')}/preview" data-video-input="a-pv" data-video-progress="a-pv-prog">
           <i class="fa-solid fa-upload"></i> Enviar
         </button>
       </div>
@@ -1161,7 +1161,7 @@ function newsFormHTML(id, d={}) {
       <div class="field"><label>Imagem</label>
         <div class="img-field-wrap">
           <input name="image" id="n-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="n-img-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('n-img-file','news/${esc(id||'__id__')}','cover','n-image','n-img-prev','n-img-prog')">
+          <button type="button" class="btn-upload" data-upload-file="n-img-file" data-upload-folder="news/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="n-image" data-upload-preview="n-img-prev" data-upload-progress="n-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="n-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1249,7 +1249,7 @@ function toolFormHTML(id, d={}) {
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
           <input name="image" id="t-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="t-img-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('t-cover-file','tools/${esc(id||'__id__')}','cover','t-image','t-img-prev','t-img-prog')">
+          <button type="button" class="btn-upload" data-upload-file="t-cover-file" data-upload-folder="tools/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="t-image" data-upload-preview="t-img-prev" data-upload-progress="t-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="t-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1260,7 +1260,7 @@ function toolFormHTML(id, d={}) {
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
           <input name="icon" id="t-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="t-icon-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('t-icon-file','tools/${esc(id||'__id__')}','icon','t-icon','t-icon-prev','t-icon-prog')">
+          <button type="button" class="btn-upload" data-upload-file="t-icon-file" data-upload-folder="tools/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="t-icon" data-upload-preview="t-icon-prev" data-upload-progress="t-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="t-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1270,7 +1270,7 @@ function toolFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('t-screens-file','tools/${esc(id||'__id__')}','t-screenshots','t-screens-list','t-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="t-screens-file" data-screens-folder="tools/${esc(id||'__id__')}" data-screens-textarea="t-screenshots" data-screens-list="t-screens-list" data-screens-progress="t-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="t-screens-file" accept="image/*" multiple style="display:none">
@@ -1336,7 +1336,7 @@ function labFormHTML(id, d={}) {
       <div class="field"><label>Imagem de capa</label>
         <div class="img-field-wrap">
           <input name="image" id="l-image" value="${esc(d.image||'')}" placeholder="URL da imagem" data-preview-target="l-img-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('l-cover-file','lab/${esc(id||'__id__')}','cover','l-image','l-img-prev','l-img-prog')">
+          <button type="button" class="btn-upload" data-upload-file="l-cover-file" data-upload-folder="lab/${esc(id||'__id__')}" data-upload-type="cover" data-upload-input="l-image" data-upload-preview="l-img-prev" data-upload-progress="l-img-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="l-img-prev" class="img-preview ${d.image?'show':''}" src="${esc(d.image||'')}" alt="">
@@ -1347,7 +1347,7 @@ function labFormHTML(id, d={}) {
       <div class="field"><label>Ícone</label>
         <div class="img-field-wrap">
           <input name="icon" id="l-icon" value="${esc(d.icon||'')}" placeholder="URL do ícone" data-preview-target="l-icon-prev">
-          <button type="button" class="btn-upload" onclick="triggerUpload('l-icon-file','lab/${esc(id||'__id__')}','icon','l-icon','l-icon-prev','l-icon-prog')">
+          <button type="button" class="btn-upload" data-upload-file="l-icon-file" data-upload-folder="lab/${esc(id||'__id__')}" data-upload-type="icon" data-upload-input="l-icon" data-upload-preview="l-icon-prev" data-upload-progress="l-icon-prog">
             <i class="fa-solid fa-upload"></i> Enviar
           </button>
           <img id="l-icon-prev" class="img-preview ${d.icon?'show':''}" src="${esc(d.icon||'')}" alt="">
@@ -1357,7 +1357,7 @@ function labFormHTML(id, d={}) {
       </div>
     </div>
     <div class="field"><label>Screenshots</label>
-      <button type="button" class="btn-upload" style="margin-bottom:8px" onclick="triggerScreensUpload('l-screens-file','lab/${esc(id||'__id__')}','l-screenshots','l-screens-list','l-screens-prog')">
+      <button type="button" class="btn-upload" style="margin-bottom:8px" data-screens-file="l-screens-file" data-screens-folder="lab/${esc(id||'__id__')}" data-screens-textarea="l-screenshots" data-screens-list="l-screens-list" data-screens-progress="l-screens-prog">
         <i class="fa-solid fa-images"></i> Enviar screenshots (pode selecionar várias)
       </button>
       <input type="file" id="l-screens-file" accept="image/*" multiple style="display:none">
