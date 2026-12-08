@@ -553,3 +553,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   console.log('%c CAPESSA STUDIOS ', 'background:#D4AF37;color:#0A0D14;font-weight:bold;padding:4px 8px;border-radius:4px;');
 });
+
+
+/* ── Metricool analytics tracker ──────────────────────────── */
+/* Carregado em todas as páginas que utilizam js/main.js. */
+(function loadCapessaMetricoolTracker() {
+  if (window.__capessaMetricoolLoaded) return;
+  window.__capessaMetricoolLoaded = true;
+
+  const trackerScript = document.createElement('script');
+  trackerScript.type = 'text/javascript';
+  trackerScript.src = 'https://tracker.metricool.com/resources/be.js';
+
+  let initialized = false;
+  function initializeTracker() {
+    if (initialized) return;
+    initialized = true;
+    if (window.beTracker && typeof window.beTracker.t === 'function') {
+      window.beTracker.t({ hash: 'ad2ff25c76e4f17556c116eb2a563e90' });
+    }
+  }
+
+  trackerScript.onreadystatechange = initializeTracker;
+  trackerScript.onload = initializeTracker;
+  document.head.appendChild(trackerScript);
+})();
